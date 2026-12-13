@@ -18,6 +18,7 @@
 		"format": "prettier --write .",
 		"test:unit": "vitest",
 		"test": "npm run test:unit -- --run",
+		"test:db": "bash scripts/test-db.sh",
 		"db:start": "docker compose up -d",
 		"db:push": "drizzle-kit push",
 		"db:generate": "drizzle-kit generate",

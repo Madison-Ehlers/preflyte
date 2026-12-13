@@ -18,6 +18,13 @@ npm run dev               # http://localhost:5173
 
 Reset the database with `docker compose down -v && npm run db:start && npm run db:push`.
 
+## Try it
+
+Open [localhost:5173/demo](http://localhost:5173/demo) ("Try it" in the header). Click **Create the demo
+definition of done** once, load the strong or the vague example (or paste your own ticket) and hit **Score it**.
+You get a 0-100 score, ready or not, and a pass/fail line per question. Without a JEV key it shows the exact
+request it would send instead of scoring. Demo runs are stored as work items with source `demo`.
+
 ## JEV key
 
 Scoring calls JEV. Everything else (editing and publishing rubrics) works without a key, and `/api/score`
@@ -43,6 +50,7 @@ For deployed environments, set the same variables in the host's secret store, no
 | ------------------------------------- | ----------------------------------------------------------------------------------------- |
 | `src/routes/+page.svelte`             | Landing page                                                                              |
 | `src/routes/rubrics`                  | List and create definitions of done                                                       |
+| `src/routes/demo`                     | Paste a ticket and score it                                                               |
 | `src/routes/rubrics/[id]/v/[version]` | Edit a draft, publish it, view published versions                                         |
 | `src/routes/api`                      | JSON API (`/api/rubrics`, `/api/rubrics/:id/versions[/:version[/publish]]`, `/api/score`) |
 | `src/lib/library.ts`                  | Our library of well-worded "done" questions                                               |
@@ -58,7 +66,8 @@ For deployed environments, set the same variables in the host's secret store, no
 ```bash
 npm run check   # types
 npm run lint    # prettier + eslint
-npm test        # unit tests; set TEST_DATABASE_URL (schema pushed) to also run the Postgres tests
+npm test        # unit tests (the Postgres tests are skipped)
+npm run test:db # everything, incl. Postgres tests, against a separate dodgate_test database
 ```
 
 ## API example

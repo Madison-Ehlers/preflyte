@@ -12,6 +12,7 @@
 	</p>
 	<div class="mt-10 flex gap-3">
 		<Button href={resolve('/rubrics')} size="lg">Define done</Button>
+		<Button href={resolve('/demo')} size="lg" variant="outline">Try it</Button>
 	</div>
 </section>
 
