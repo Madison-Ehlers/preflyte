@@ -14,11 +14,19 @@ import {
 	saveDraft,
 	versionForScoring
 } from './rubrics';
+import { seedDemoRubric } from './demo';
 import { scoreItem } from './scoring';
 
 const url = process.env.TEST_DATABASE_URL;
+// These tests truncate every table, so refuse anything that isn't a dedicated test database.
+if (url && !new URL(url).pathname.endsWith('_test'))
+	throw new Error('TEST_DATABASE_URL must point at a database whose name ends in _test.');
 const client = url ? postgres(url, { onnotice: () => {} }) : null;
 const db = client ? drizzle(client, { schema }) : (null as never);
+
+afterAll(async () => {
+	await client?.end();
+});
 
 const question = (key: string, instructions = 'Is it testable?') => ({
 	key,
@@ -34,10 +42,6 @@ describe.skipIf(!url)('rubric versioning (Postgres)', () => {
 	beforeEach(async () => {
 		await client!`truncate workspace, rubric, rubric_version, question, work_item, score_run, score_answer cascade`;
 	});
-	afterAll(async () => {
-		await client?.end();
-	});
-
 	it('drafts, publishes, and versions immutably', async () => {
 		const r = await createRubric(db, { name: 'Agent ready', jevModel: 'jev-1.14.0' });
 		await expect(publishDraft(db, r.id, 1)).rejects.toThrow('Fix these');
@@ -144,5 +148,19 @@ describe.skipIf(!url)('rubric versioning (Postgres)', () => {
 		).rejects.toThrow('JEV down');
 		const [run] = await db.select().from(schema.scoreRun);
 		expect(run.error).toBe('JEV down');
+	});
+});
+
+describe.skipIf(!url)('demo rubric (Postgres)', () => {
+	beforeEach(async () => {
+		await client!`truncate workspace, rubric, rubric_version, question, work_item, score_run, score_answer cascade`;
+	});
+
+	it('seeds a published rubric once and reuses it', async () => {
+		const id = await seedDemoRubric(db, 'jev-1.14.0');
+		expect(await seedDemoRubric(db, 'jev-1.14.0')).toBe(id);
+		const v = await versionForScoring(db, id);
+		expect(v.status).toBe('published');
+		expect(v.questions.length).toBe(6);
 	});
 });

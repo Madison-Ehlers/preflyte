@@ -18,11 +18,13 @@
 		"format": "prettier --write .",
 		"test:unit": "vitest",
 		"test": "npm run test:unit -- --run",
+		"test:db": "bash scripts/test-db.sh",
 		"db:start": "docker compose up -d",
 		"db:push": "drizzle-kit push",
 		"db:generate": "drizzle-kit generate",
 		"db:migrate": "drizzle-kit migrate",
-		"db:studio": "drizzle-kit studio"
+		"db:studio": "drizzle-kit studio",
+		"jev:check": "node --env-file-if-exists=.env scripts/jev-check.mjs"
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",
