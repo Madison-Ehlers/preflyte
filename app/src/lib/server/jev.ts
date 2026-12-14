@@ -43,10 +43,13 @@ export function createJevClient(opts: {
 	path?: string;
 	fetch?: typeof fetch;
 	maxAttempts?: number;
+	/** Per-attempt timeout. */
+	timeoutMs?: number;
 	sleep?: (ms: number) => Promise<void>;
 }): JevCaller {
 	const doFetch = opts.fetch ?? fetch;
 	const maxAttempts = opts.maxAttempts ?? 3;
+	const timeoutMs = opts.timeoutMs ?? 60_000;
 	const sleep = opts.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
 	const path = (opts.path ?? '/systemone').replace(/^\/*/, '/');
 	const url = opts.baseUrl.replace(/\/+$/, '') + path;
@@ -54,11 +57,23 @@ export function createJevClient(opts: {
 	return async (request) => {
 		if (!opts.apiKey) throw new JevError('JEV_API_KEY is not set.');
 		for (let attempt = 1; ; attempt++) {
-			const res = await doFetch(url, {
-				method: 'POST',
-				headers: { Authorization: `Bearer ${opts.apiKey}`, 'Content-Type': 'application/json' },
-				body: JSON.stringify(request)
-			});
+			let res: Response;
+			try {
+				res = await doFetch(url, {
+					method: 'POST',
+					headers: { Authorization: `Bearer ${opts.apiKey}`, 'Content-Type': 'application/json' },
+					body: JSON.stringify(request),
+					signal: AbortSignal.timeout(timeoutMs)
+				});
+			} catch (e) {
+				// Network failure or timeout: report it as a JEV problem (502), not a crash (500).
+				const reason = e instanceof Error ? e.message : String(e);
+				if (attempt < maxAttempts) {
+					await sleep(500 * 2 ** attempt);
+					continue;
+				}
+				throw new JevError(`Could not reach JEV: ${reason}`);
+			}
 			if (res.ok) {
 				const data = (await res.json()) as JevResponse;
 				if (!data?.answers) throw new JevError('JEV response has no answers.');

@@ -70,15 +70,87 @@ npm test        # unit tests (the Postgres tests are skipped)
 npm run test:db # everything, incl. Postgres tests, against a separate dodgate_test database
 ```
 
-## API example
+## API keys
+
+Every `/api` call and every page except the landing page needs an API key. Keys are static and opaque, set
+in `API_KEYS` as `name:key` pairs (one for Madison, one for a coworker):
 
 ```bash
-curl -X POST localhost:5173/api/score -H 'content-type: application/json' -d '{
-  "rubricId": "<id>",
-  "items": [{
-    "source": "github", "externalId": "acme/web#42", "kind": "subtask",
-    "title": "Add Export CSV button", "body": "...", "labels": ["feature"],
-    "parents": [{ "externalId": "acme/web#40", "kind": "epic", "title": "CSV export for finance", "body": "..." }]
-  }]
-}'
+npm run keys:new   # prints a fresh random key; run it once per person
+# then on the host (never in the repo or chat):
+API_KEYS="madison:dg_…,coworker:dg_…"
 ```
+
+- API calls: `Authorization: Bearer <key>` (or `X-API-Key: <key>`). Wrong or missing key: `401`.
+- Browser pages (`/demo`, `/rubrics`): the browser asks you to sign in; any username, the key as password.
+- `GET /api/health` is open (for the host's health check). `GET /api/me` tells you which key you used.
+- Locally, leaving `API_KEYS` empty keeps `npm run dev` open. In production an empty `API_KEYS` makes every
+  protected route answer `503`, so a missing secret never leaves the app open.
+- To rotate a key, change its value in `API_KEYS` and restart/redeploy. The name shows up in stored item IDs.
+
+## Try it with curl
+
+```bash
+export DODGATE_URL=https://<your-deployment>   # or http://localhost:5173
+export DODGATE_KEY=dg_…                        # your key from API_KEYS
+
+# Is my key accepted?
+curl -s "$DODGATE_URL/api/me" -H "Authorization: Bearer $DODGATE_KEY"
+
+# Score one ticket with the latest published version of the built-in demo definition of done
+curl -s "$DODGATE_URL/api/score" \
+  -H "Authorization: Bearer $DODGATE_KEY" -H 'content-type: application/json' \
+  -d '{
+    "title": "Add Export CSV button to the invoices table",
+    "body": "Acceptance: clicking Export downloads a CSV of the filtered rows, opens in Excel.",
+    "parents": [{ "kind": "epic", "title": "CSV export for finance" }]
+  }'
+
+# Pin a version of the questions: "version": 1 (a published version number) or "latest" (default)
+curl -s "$DODGATE_URL/api/score" \
+  -H "Authorization: Bearer $DODGATE_KEY" -H 'content-type: application/json' \
+  -d '{ "version": 1, "title": "Improve exports" }'
+
+# See exactly what would be sent to JEV, without calling it or storing anything
+curl -s "$DODGATE_URL/api/score" \
+  -H "Authorization: Bearer $DODGATE_KEY" -H 'content-type: application/json' \
+  -d '{ "dryRun": true, "version": 1, "title": "Improve exports" }'
+
+# Which definitions of done and versions exist?
+curl -s "$DODGATE_URL/api/rubrics" -H "Authorization: Bearer $DODGATE_KEY"
+curl -s "$DODGATE_URL/api/rubrics/<rubricId>/versions" -H "Authorization: Bearer $DODGATE_KEY"
+```
+
+Always send `content-type: application/json`: SvelteKit rejects a cross-site form-encoded POST with `403`
+before the key is checked.
+
+### `POST /api/score`
+
+| Field      | Meaning                                                                                               |
+| ---------- | ----------------------------------------------------------------------------------------------------- |
+| `rubricId` | Definition of done to score against. Omitted: the built-in demo one (created on the first call).      |
+| `version`  | Published version number of its questions, or `"latest"` (default). Drafts are refused.               |
+| `dryRun`   | `true`: return the JEV request per item instead of scoring. Works without a JEV key.                  |
+| `title` …  | One ticket at the top level: `title` (required), `body`, `kind`, `labels`, `parents` (nearest first). |
+| `items`    | Or up to 20 tickets: `[{ externalId?, title, body, kind, labels, parents }]`.                         |
+
+The response names the `rubricId`, the `version` actually used, `jevModel` and `passScore`, then per item a
+0-100 `score`, `passed`, and a result per question. Errors are `{ "error": "…" }`: `400` bad input, `401` bad
+key, `404` unknown version, `502` JEV failed, `503` no `JEV_API_KEY` on the server.
+
+## Deploy
+
+The app is one Node server plus Postgres. Whatever the host, it needs these secrets: `DATABASE_URL`,
+`API_KEYS`, `JEV_API_KEY` (plus `JEV_BASE_URL`/`JEV_PATH`/`JEV_MODEL` if not the defaults).
+
+1. **Database:** any Postgres 15+ reachable from the host (Neon, Supabase, RDS, a container…). Create the
+   tables once from your machine: `DATABASE_URL=<url> npm run db:push -- --force`. Run it again after a schema
+   change.
+2. **App**, either:
+   - **Docker** (Fly.io, Render, Railway, Cloud Run, a VM): `docker build -t dodgate app` then
+     `docker run -p 3000:3000 -e DATABASE_URL=… -e API_KEYS=… -e JEV_API_KEY=… dodgate`. It listens on
+     `PORT` (3000) and has a health check on `/api/health`.
+   - **Vercel:** import the repo with root directory `app`; builds there switch to `adapter-vercel`
+     automatically. Set the secrets as environment variables. Turn off Vercel Authentication (Deployment
+     Protection) for the production URL, or external curl calls hit Vercel's login page instead of the API.
+3. Check it: `curl $DODGATE_URL/api/health`, then the curl examples above.

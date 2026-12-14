@@ -20,3 +20,12 @@ export function versionParam(v: string) {
 		throw new RubricError('Version must be a positive whole number.', 400);
 	return n;
 }
+
+/** `version`: a published version number (or numeric string), or omitted / "latest" for the latest published one. */
+export function parseVersion(v: unknown): number | undefined {
+	if (v === undefined || v === null || v === '' || v === 'latest') return undefined;
+	const n = typeof v === 'number' ? v : typeof v === 'string' ? Number(v) : NaN;
+	if (!Number.isInteger(n) || n < 1)
+		throw new RubricError('version must be a positive whole number or "latest".');
+	return n;
+}

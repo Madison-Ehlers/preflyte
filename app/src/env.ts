@@ -4,6 +4,11 @@ const optional = (fallback?: string) => (value: string | undefined) => value || 
 
 export const variables = defineEnvVars({
 	DATABASE_URL: { description: 'The database connection string.' },
+	API_KEYS: {
+		description:
+			'Static API keys, comma separated, each as name:key (e.g. madison:…,coworker:…). Required in production; every /api call and every page except the landing page needs one.',
+		schema: optional()
+	},
 	JEV_API_KEY: {
 		description: 'API key for the JEV decisions API. Needed to score items.',
 		schema: optional()

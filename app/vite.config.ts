@@ -1,6 +1,7 @@
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vitest/config';
-import adapter from '@sveltejs/adapter-node';
+import nodeAdapter from '@sveltejs/adapter-node';
+import vercelAdapter from '@sveltejs/adapter-vercel';
 import { sveltekit } from '@sveltejs/kit/vite';
 
 export default defineConfig({
@@ -12,7 +13,8 @@ export default defineConfig({
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
-			adapter: adapter(),
+			// Vercel sets VERCEL=1 during its builds; everywhere else (Docker, `node build`) use the Node server.
+			adapter: process.env.VERCEL ? vercelAdapter() : nodeAdapter(),
 			// shadcn-svelte components and their docs use $lib
 			alias: { $lib: 'src/lib' }
 		})

@@ -3,7 +3,10 @@
 declare global {
 	namespace App {
 		// interface Error {}
-		// interface Locals {}
+		interface Locals {
+			/** Name of the API key that authenticated this request (from API_KEYS). */
+			apiKeyName?: string;
+		}
 		// interface PageData {}
 		// interface PageState {}
 		// interface Platform {}
