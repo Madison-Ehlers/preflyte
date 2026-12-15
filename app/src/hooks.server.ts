@@ -38,10 +38,10 @@ export const handle: Handle = async ({ event, resolve }) => {
 	return isApi
 		? json(
 				{ error: 'Missing or invalid API key. Send Authorization: Bearer <key>.' },
-				{ status: 401, headers: { 'www-authenticate': 'Bearer realm="DODGate"' } }
+				{ status: 401, headers: { 'www-authenticate': 'Bearer realm="Preflyte"' } }
 			)
 		: new Response('Sign in with any username and your API key as the password.', {
 				status: 401,
-				headers: { 'www-authenticate': 'Basic realm="DODGate", charset="UTF-8"' }
+				headers: { 'www-authenticate': 'Basic realm="Preflyte", charset="UTF-8"' }
 			});
 };

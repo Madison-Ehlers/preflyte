@@ -1,4 +1,4 @@
-# DODGate app: SvelteKit on Node (adapter-node). Build: docker build -t dodgate app
+# Preflyte app: SvelteKit on Node (adapter-node). Build: docker build -t preflyte app
 FROM node:22-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json .npmrc ./

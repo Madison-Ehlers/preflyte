@@ -1,4 +1,4 @@
-// DODGate's library of well-worded "definition of done" questions.
+// Preflyte's library of well-worded "definition of done" questions.
 // Customers add these to a rubric draft and edit the copy freely.
 
 import type { QuestionInput } from './jev-types';
