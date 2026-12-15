@@ -3,23 +3,30 @@
 SvelteKit app: the landing page, the definition-of-done editor with versioning, and the JSON API that the MCP
 server will call. Architecture: [../docs/architecture](../docs/architecture/README.md).
 
-## Just look at it (no database, no keys)
+## Run the home page
 
-The home page scores a prompt or ticket live in your browser, so it needs only Node 22:
+The home page needs Node 22 and a scoring key, but no database:
 
 ```bash
 cd app
 npm install
-npm run dev               # open http://localhost:5173
+echo 'JEV_API_KEY="<your key>"' >> .env   # see "Scoring key" below; never commit it
+npm run dev                               # open http://localhost:5173
 ```
 
-Type what you want done (or click **vague** / **ready**). Six cards answer the same questions as the starter
-checks; hover one to see the question, its answer type (yes/no probability or a level), its
-weight and pass mark, and the words in your text it used. Click a red card to add what's missing. When every
-required question passes and the score clears 70: **Consider it done 👍**.
+Type what you want done (or click **vague** / **ready**). When you pause, the server scores it against your
+checks (three to start: a clear definition of done, bounded work with a clear end, changes that can be
+verified) and returns a yes probability per check plus the lines each answer rests on. Hover a check to see
+its question, answer, weight and pass mark, with those lines highlighted. Click a red one to start a section
+for it. **Build your own checks** edits, adds and removes checks (up to 8); they're saved in your browser.
+When every required check passes and the score clears 70: **Consider it done 👍**.
+
+The page calls `POST /api/check`, which is public (no API key) so the page works signed out. It is limited to
+20 calls a minute per client and stores nothing. Without a scoring key it answers `503` and the page says
+scoring is not set up.
 
 With `API_KEYS` unset, `npm run dev` leaves every page open on your machine. The rest of this file sets up
-Postgres and a scoring key for full scoring.
+Postgres for the rubric editor and `/api/score`.
 
 ## Run it
 
@@ -35,13 +42,6 @@ npm run dev               # http://localhost:5173
 ```
 
 Reset the database with `docker compose down -v && npm run db:start && npm run db:push`.
-
-## Try it
-
-Open [localhost:5173/demo](http://localhost:5173/demo) ("Full scoring" on the home page). Click **Use the starter
-checks** once, load the strong or the vague example (or paste your own ticket) and hit **Score it**.
-You get a 0-100 score, ready or not, and a pass/fail line per question. Without a scoring key it shows what
-would be scored instead. Demo runs are stored as work items with source `demo`.
 
 ## Scoring key
 
@@ -66,9 +66,8 @@ For deployed environments, set the same variables in the host's secret store, no
 
 | Path                                  | What                                                                                      |
 | ------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `src/routes/+page.svelte`             | Home: live preflight check (scored in the browser by `src/lib/preflight.ts`)              |
+| `src/routes/+page.svelte`             | Home: your checks, scored as you type via `/api/check` (`src/lib/server/check.ts`)        |
 | `src/routes/rubrics`                  | List and build your own check sets                                                        |
-| `src/routes/demo`                     | Paste a ticket and score it                                                               |
 | `src/routes/rubrics/[id]/v/[version]` | Edit a draft, publish it, view published versions                                         |
 | `src/routes/api`                      | JSON API (`/api/rubrics`, `/api/rubrics/:id/versions[/:version[/publish]]`, `/api/score`) |
 | `src/lib/library.ts`                  | Our library of well-worded "done" questions                                               |
@@ -100,7 +99,7 @@ API_KEYS="madison:dg_…,coworker:dg_…"
 ```
 
 - API calls: `Authorization: Bearer <key>` (or `X-API-Key: <key>`). Wrong or missing key: `401`.
-- Browser pages (`/demo`, `/rubrics`): the browser asks you to sign in; any username, the key as password.
+- Browser pages (`/rubrics`): the browser asks you to sign in; any username, the key as password.
 - `GET /api/health` is open (for the host's health check). `GET /api/me` tells you which key you used.
 - Locally, leaving `API_KEYS` empty keeps `npm run dev` open. In production an empty `API_KEYS` makes every
   protected route answer `503`, so a missing secret never leaves the app open.
