@@ -60,7 +60,7 @@ export async function createRubric(
 	input: { name: string; description?: string; jevModel: string }
 ) {
 	const name = input.name.trim();
-	if (!name) throw new RubricError('Give the definition of done a name.');
+	if (!name) throw new RubricError('Give the check set a name.');
 	const ws = await defaultWorkspace(db);
 	return db.transaction(async (tx) => {
 		const [r] = await tx
@@ -74,7 +74,7 @@ export async function createRubric(
 
 export async function getRubric(db: Db, id: string) {
 	const [r] = await db.select().from(rubric).where(eq(rubric.id, id));
-	if (!r) throw new RubricError('Definition of done not found.', 404);
+	if (!r) throw new RubricError('Check set not found.', 404);
 	const versions = await db
 		.select()
 		.from(rubricVersion)
@@ -109,7 +109,7 @@ export async function versionForScoring(db: Db, rubricId: string, version?: numb
 		.select()
 		.from(rubricVersion)
 		.where(and(eq(rubricVersion.rubricId, rubricId), eq(rubricVersion.status, 'published')));
-	if (!v) throw new RubricError('This definition of done has no published version yet.', 409);
+	if (!v) throw new RubricError('This check set has no published version yet.', 409);
 	return getVersion(db, rubricId, v.version);
 }
 

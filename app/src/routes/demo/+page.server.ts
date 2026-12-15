@@ -33,7 +33,7 @@ export const actions: Actions = {
 		const body = str(form.get('body'));
 		const parentTitle = str(form.get('parentTitle')).trim();
 		const parentBody = str(form.get('parentBody'));
-		if (!rubricId) return fail(400, { error: 'Pick a definition of done.' });
+		if (!rubricId) return fail(400, { error: 'Pick a set of checks.' });
 		if (!title) return fail(400, { error: 'Give the ticket a title.' });
 
 		const stamp = Date.now();

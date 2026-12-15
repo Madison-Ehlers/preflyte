@@ -13,8 +13,8 @@ npm install
 npm run dev               # open http://localhost:5173
 ```
 
-Type what you want done (or click **vague** / **ready**). Six cards answer the same questions as the demo
-definition of done; hover one to see the question, its answer type (yes/no probability or a level), its
+Type what you want done (or click **vague** / **ready**). Six cards answer the same questions as the starter
+checks; hover one to see the question, its answer type (yes/no probability or a level), its
 weight and pass mark, and the words in your text it used. Click a red card to add what's missing. When every
 required question passes and the score clears 70: **Consider it done 👍**.
 
@@ -38,8 +38,8 @@ Reset the database with `docker compose down -v && npm run db:start && npm run d
 
 ## Try it
 
-Open [localhost:5173/demo](http://localhost:5173/demo) ("Try it" in the header). Click **Create the demo
-definition of done** once, load the strong or the vague example (or paste your own ticket) and hit **Score it**.
+Open [localhost:5173/demo](http://localhost:5173/demo) ("Full scoring" on the home page). Click **Use the starter
+checks** once, load the strong or the vague example (or paste your own ticket) and hit **Score it**.
 You get a 0-100 score, ready or not, and a pass/fail line per question. Without a scoring key it shows what
 would be scored instead. Demo runs are stored as work items with source `demo`.
 
@@ -67,7 +67,7 @@ For deployed environments, set the same variables in the host's secret store, no
 | Path                                  | What                                                                                      |
 | ------------------------------------- | ----------------------------------------------------------------------------------------- |
 | `src/routes/+page.svelte`             | Home: live preflight check (scored in the browser by `src/lib/preflight.ts`)              |
-| `src/routes/rubrics`                  | List and create definitions of done                                                       |
+| `src/routes/rubrics`                  | List and build your own check sets                                                        |
 | `src/routes/demo`                     | Paste a ticket and score it                                                               |
 | `src/routes/rubrics/[id]/v/[version]` | Edit a draft, publish it, view published versions                                         |
 | `src/routes/api`                      | JSON API (`/api/rubrics`, `/api/rubrics/:id/versions[/:version[/publish]]`, `/api/score`) |
@@ -115,7 +115,7 @@ export PREFLYTE_KEY=dg_…                        # your key from API_KEYS
 # Is my key accepted?
 curl -s "$PREFLYTE_URL/api/me" -H "Authorization: Bearer $PREFLYTE_KEY"
 
-# Score one ticket with the latest published version of the built-in demo definition of done
+# Score one ticket with the latest published version of the built-in starter checks
 curl -s "$PREFLYTE_URL/api/score" \
   -H "Authorization: Bearer $PREFLYTE_KEY" -H 'content-type: application/json' \
   -d '{
@@ -134,7 +134,7 @@ curl -s "$PREFLYTE_URL/api/score" \
   -H "Authorization: Bearer $PREFLYTE_KEY" -H 'content-type: application/json' \
   -d '{ "dryRun": true, "version": 1, "title": "Improve exports" }'
 
-# Which definitions of done and versions exist?
+# Which check sets and versions exist?
 curl -s "$PREFLYTE_URL/api/rubrics" -H "Authorization: Bearer $PREFLYTE_KEY"
 curl -s "$PREFLYTE_URL/api/rubrics/<rubricId>/versions" -H "Authorization: Bearer $PREFLYTE_KEY"
 ```
@@ -146,7 +146,7 @@ before the key is checked.
 
 | Field      | Meaning                                                                                               |
 | ---------- | ----------------------------------------------------------------------------------------------------- |
-| `rubricId` | Definition of done to score against. Omitted: the built-in demo one (created on the first call).      |
+| `rubricId` | Check set to score against. Omitted: the built-in starter checks (created on the first call).         |
 | `version`  | Published version number of its questions, or `"latest"` (default). Drafts are refused.               |
 | `dryRun`   | `true`: return what would be scored per item instead of scoring. Works without a scoring key.         |
 | `title` …  | One ticket at the top level: `title` (required), `body`, `kind`, `labels`, `parents` (nearest first). |

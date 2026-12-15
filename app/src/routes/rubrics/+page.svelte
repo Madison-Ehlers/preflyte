@@ -10,10 +10,15 @@
 </script>
 
 <div class="py-12">
-	<h1 class="text-2xl font-semibold tracking-tight">Definitions of done</h1>
+	<h1 class="text-2xl font-semibold tracking-tight">Your checks</h1>
 
 	<form method="POST" action="?/create" use:enhance class="mt-8 flex max-w-md gap-2">
-		<Input name="name" placeholder="e.g. Agent-ready feature" required aria-label="Name" />
+		<Input
+			name="name"
+			placeholder="Name a check set, e.g. Agent-ready feature"
+			required
+			aria-label="Name"
+		/>
 		<Button type="submit">Create</Button>
 	</form>
 	{#if form?.error}<p class="mt-2 text-sm text-destructive">{form.error}</p>{/if}

@@ -36,7 +36,7 @@
 			Preflyte <span class="text-muted-foreground">👍</span>
 		</a>
 		<nav class="flex gap-5 text-sm text-muted-foreground">
-			<a href={resolve('/rubrics')} class="hover:text-foreground">Define done</a>
+			<a href={resolve('/rubrics')} class="hover:text-foreground">Build your own checks</a>
 		</nav>
 	</header>
 	<main class="mx-auto w-full max-w-5xl flex-1 px-6">

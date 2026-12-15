@@ -22,7 +22,7 @@
 	$effect(() => {
 		if (!rubricId && data.rubrics.length) rubricId = data.rubrics[0].id;
 	});
-	// After "Add the demo definition of done", switch to it.
+	// After "Add the starter checks", switch to it.
 	$effect(() => {
 		if (form && 'seeded' in form && form.seeded) rubricId = form.seeded;
 	});
@@ -43,8 +43,8 @@
 <div class="py-12">
 	<h1 class="text-2xl font-semibold tracking-tight">Try it</h1>
 	<p class="mt-2 max-w-xl text-sm text-muted-foreground">
-		Paste a ticket and score it against a definition of done. This is the same call the API and the
-		MCP server make.
+		Paste a ticket and run it through your checks. This is the same call the API and the MCP server
+		make.
 	</p>
 
 	{#if !data.hasKey}
@@ -56,13 +56,13 @@
 
 	{#if !data.rubrics.length}
 		<div class="mt-10 max-w-xl rounded-md border p-6">
-			<p class="font-medium">You don't have a published definition of done yet.</p>
+			<p class="font-medium">You don't have any published checks yet.</p>
 			<p class="mt-1 text-sm text-muted-foreground">
-				Create a ready-made one from the question library (six questions, pass at 70), or
+				Start from a ready-made set from the question library (six questions, pass at 70), or
 				<a href={resolve('/rubrics')} class="underline">build your own</a>.
 			</p>
 			<form method="POST" action="?/seed" use:enhance class="mt-4">
-				<Button type="submit">Create the demo definition of done</Button>
+				<Button type="submit">Use the starter checks</Button>
 			</form>
 		</div>
 	{:else}
@@ -101,7 +101,7 @@
 
 				<div class="grid gap-4 sm:grid-cols-[1fr_9rem]">
 					<div class="space-y-2">
-						<Label for="rubricId">Definition of done</Label>
+						<Label for="rubricId">Checks</Label>
 						<select
 							id="rubricId"
 							name="rubricId"
@@ -119,7 +119,7 @@
 								formnovalidate
 								class="text-xs text-muted-foreground underline"
 							>
-								Add the demo definition of done
+								Add the starter checks
 							</button>
 						{/if}
 					</div>
