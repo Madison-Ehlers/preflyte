@@ -63,11 +63,12 @@ export function keyFromHeaders(headers: Headers): string | null {
 	return headers.get('x-api-key')?.trim() || null;
 }
 
-/** Paths anyone can open: the landing page, health check, and built assets. */
+/** Paths anyone can open: the home page and its check endpoint (rate limited), health check, built assets. */
 export function isPublicPath(pathname: string) {
 	return (
 		pathname === '/' ||
 		pathname === '/api/health' ||
+		pathname === '/api/check' ||
 		pathname.startsWith('/_app/') ||
 		pathname === '/favicon.svg' ||
 		pathname === '/favicon.png' ||

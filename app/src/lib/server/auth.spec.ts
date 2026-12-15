@@ -55,6 +55,7 @@ describe('isPublicPath', () => {
 		expect(isPublicPath('/_app/immutable/x.js')).toBe(true);
 		expect(isPublicPath('/api/score')).toBe(false);
 		expect(isPublicPath('/demo')).toBe(false);
+		expect(isPublicPath('/api/check')).toBe(true);
 		expect(isPublicPath('/rubrics')).toBe(false);
 	});
 });

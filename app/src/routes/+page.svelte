@@ -1,9 +1,59 @@
 <script lang="ts">
-	import { tick } from 'svelte';
-	import { resolve } from '$app/paths';
-	import { preflight, segments, PASS_SCORE, type Check } from '$lib/preflight';
+	import { onMount, tick } from 'svelte';
+	import {
+		labelFor,
+		segments,
+		PASS_SCORE,
+		STARTER_CHECKS,
+		type CheckDef,
+		type Span
+	} from '$lib/preflight';
 	import { SAMPLES } from '$lib/samples';
-	import type { ScoreCriteria } from '$lib/jev-types';
+	import type { CheckResult } from '$lib/server/check';
+
+	// Checks are the user's own: start from three, edit freely, kept in this browser.
+	const STORE = 'preflyte.checks.v2';
+	const MAX_CHECKS = 8;
+	const clone = (defs: CheckDef[]) => defs.map((d) => ({ ...d }));
+	let checks = $state<CheckDef[]>(clone(STARTER_CHECKS));
+	let editing = $state(false);
+	let draft = $state('');
+	let loaded = false;
+
+	onMount(() => {
+		try {
+			const saved = JSON.parse(localStorage.getItem(STORE) ?? 'null') as CheckDef[] | null;
+			if (Array.isArray(saved)) checks = saved.filter((d) => typeof d?.question === 'string');
+		} catch {
+			// Ignore a corrupt entry and keep the starter checks.
+		}
+		loaded = true;
+	});
+	$effect(() => {
+		const json = JSON.stringify(checks);
+		if (loaded) localStorage.setItem(STORE, json);
+	});
+
+	function addCheck() {
+		const question = draft.trim();
+		if (!question || checks.length >= MAX_CHECKS) return;
+		checks.push({
+			id: crypto.randomUUID(),
+			label: labelFor(question),
+			question,
+			weight: 1,
+			threshold: 0.7,
+			required: true
+		});
+		draft = '';
+	}
+	function removeCheck(i: number) {
+		checks.splice(i, 1);
+		hovered = pinned = null;
+	}
+	function resetChecks() {
+		checks = clone(STARTER_CHECKS);
+	}
 
 	let text = $state('');
 	let hovered = $state<number | null>(null);
@@ -12,15 +62,111 @@
 	let copied = $state(false);
 	let textarea: HTMLTextAreaElement | undefined = $state();
 
-	const result = $derived(preflight(text));
+	// Scoring: JEV, through /api/check. Ask once typing pauses; drop answers to older text.
+	const words = (t: string) => t.match(/[A-Za-z0-9']+/g)?.length ?? 0;
+	const live = $derived(
+		checks
+			.filter((c) => c.question.trim())
+			.map(({ id, question, weight, threshold, required }) => ({
+				id,
+				question,
+				weight,
+				threshold,
+				required
+			}))
+	);
+	const askKey = $derived(JSON.stringify({ text, checks: live }));
+	let scored = $state<{ key: string; result: CheckResult } | null>(null);
+	let status = $state<'idle' | 'scoring' | 'error'>('idle');
+	let errorText = $state('');
+
+	$effect(() => {
+		const key = askKey;
+		if (words(text) < 3 || !live.length || scored?.key === key) {
+			status = 'idle';
+			return;
+		}
+		const ctrl = new AbortController();
+		const run = async () => {
+			status = 'scoring';
+			try {
+				const res = await fetch('/api/check', {
+					method: 'POST',
+					headers: { 'content-type': 'application/json' },
+					body: key,
+					signal: ctrl.signal
+				});
+				const data = (await res.json()) as CheckResult & { error?: string };
+				if (!res.ok) throw new Error(data.error ?? `Scoring failed (${res.status}).`);
+				scored = { key, result: data };
+				status = 'idle';
+			} catch (e) {
+				if (ctrl.signal.aborted) return;
+				errorText = e instanceof Error ? e.message : String(e);
+				status = 'error';
+			}
+		};
+		const timer = setTimeout(() => void run(), 900);
+		return () => {
+			clearTimeout(timer);
+			ctrl.abort();
+		};
+	});
+
+	type View = {
+		def: CheckDef;
+		value: number | null;
+		passed: boolean;
+		answer: string;
+		spans: Span[];
+	};
+	const empty = $derived(words(text) < 3);
+	const fresh = $derived(scored?.key === askKey);
+	const result = $derived.by(() => {
+		const byId = new Map((scored?.result.checks ?? []).map((c) => [c.id, c]));
+		let earned = 0;
+		let possible = 0;
+		const views: View[] = checks.map((def) => {
+			const r = empty ? undefined : byId.get(def.id);
+			const value = r?.value ?? null;
+			earned += def.weight * (value ?? 0);
+			possible += def.weight;
+			return {
+				def,
+				value,
+				passed: r?.passed ?? false,
+				answer: value === null ? '…' : `${value >= 0.5 ? 'Yes' : 'No'} · ${value.toFixed(2)}`,
+				spans: fresh
+					? (r?.evidence ?? []).map((e) => ({ ...e, tone: r?.passed ? 'good' : 'bad' }))
+					: []
+			};
+		});
+		const has = !empty && !!scored && views.some((v) => v.value !== null);
+		const score = has ? scored!.result.score : 0;
+		const passed = has && fresh && scored!.result.passed;
+		const state: 'empty' | 'draft' | 'close' | 'done' = !has
+			? 'empty'
+			: passed
+				? 'done'
+				: score >= 50
+					? 'close'
+					: 'draft';
+		return {
+			checks: views,
+			score,
+			passed,
+			state,
+			earned: Math.round(earned * 100) / 100,
+			possible
+		};
+	});
 	const focus = $derived(hovered ?? pinned);
-	const focusCheck = $derived(focus === null ? null : result.checks[focus]);
+	const focusCheck = $derived(focus === null ? null : (result.checks[focus] ?? null));
 	const nextFix = $derived(
-		result.checks.find((c) => !c.passed && c.question.required) ??
-			result.checks.find((c) => !c.passed)
+		result.checks.find((c) => !c.passed && c.def.required) ?? result.checks.find((c) => !c.passed)
 	);
 
-	// With a card hovered, light up the text it used. Otherwise mark only the problems.
+	// With a card hovered, light up the lines JEV pointed to. Otherwise mark the lines behind failing checks.
 	const spans = $derived(
 		focusCheck
 			? focusCheck.spans
@@ -58,20 +204,14 @@
 		grow();
 	}
 
-	async function fix(check: Check) {
+	/** Start a section for a failing check at the end of the text and put the cursor there. */
+	async function fix(check: View) {
 		if (!textarea) return;
-		if (check.scaffold) {
-			text = text.replace(/\s+$/, '') + check.scaffold;
-			await tick();
-			grow();
-			textarea.focus();
-			textarea.setSelectionRange(text.length, text.length);
-			return;
-		}
-		// Nothing to add: select the first thing to change.
-		const bad = check.spans.find((s) => s.tone === 'bad');
+		text = text.replace(/\s+$/, '') + `\n\n${check.def.label}:\n- `;
+		await tick();
+		grow();
 		textarea.focus();
-		if (bad) textarea.setSelectionRange(bad.start, bad.end);
+		textarea.setSelectionRange(text.length, text.length);
 	}
 
 	async function copy() {
@@ -100,12 +240,6 @@
 	}
 
 	const pct = (v: number) => `${Math.round(v * 100)}%`;
-	const kind = (c: Check) =>
-		c.question.type === 'score'
-			? `${(c.question.criteria as ScoreCriteria).levels.length} levels`
-			: c.question.type === 'noul'
-				? 'yes / no'
-				: 'choice';
 </script>
 
 <svelte:head>
@@ -209,9 +343,16 @@
 					/>
 				</svg>
 				<div class="absolute inset-0 flex flex-col items-center justify-center">
-					<span class="text-4xl font-semibold tabular-nums">{result.score}</span>
+					<span
+						class="text-4xl font-semibold tabular-nums transition-opacity {fresh ||
+						result.state === 'empty'
+							? ''
+							: 'opacity-40'}"
+					>
+						{result.score}
+					</span>
 					<span class="text-xs tracking-wide text-muted-foreground uppercase">
-						{STATE_LABEL[result.state]}
+						{status === 'scoring' ? 'Scoring…' : STATE_LABEL[result.state]}
 					</span>
 				</div>
 				{#if ringHover}
@@ -222,14 +363,14 @@
 							Σ weight × answer = {result.earned} / {result.possible}
 						</p>
 						<p class="mt-1">
-							Passes at <b>{PASS_SCORE}</b>, and every <b>required</b> question must pass.
+							Passes at <b>{PASS_SCORE}</b>, and every <b>required</b> check must pass.
 						</p>
 					</div>
 				{/if}
 			</div>
 
-			<div class="grid grid-cols-2 gap-2.5">
-				{#each result.checks as c, i (c.question.id)}
+			<div class="grid gap-2">
+				{#each result.checks as c, i (c.def.id)}
 					<button
 						class="card group relative overflow-hidden rounded-lg border bg-card/70 p-3 text-left transition-[transform,border-color] duration-150 ease-out
 							{focus === i ? 'border-foreground/40' : ''}"
@@ -244,13 +385,13 @@
 						onclick={() => !c.passed && fix(c)}
 					>
 						<span class="flex items-center justify-between gap-2">
-							<span class="text-sm font-medium">{c.label}</span>
+							<span class="text-sm font-medium">{c.def.label}</span>
 							<span
 								class="dot size-2.5 rounded-full {result.state === 'empty'
 									? 'bg-muted-foreground/30'
 									: c.passed
 										? 'bg-good'
-										: c.question.required
+										: c.def.required
 											? 'bg-bad'
 											: 'bg-amber-400'}"
 							></span>
@@ -261,61 +402,125 @@
 								class="bar absolute inset-y-0 left-0 rounded-full {c.passed
 									? 'bg-good'
 									: 'bg-foreground/50'}"
-								style="width: {pct(c.value)}"
+								style="width: {pct(c.value ?? 0)}"
 							></span>
 							<span
 								class="absolute -top-1 h-3 w-px bg-foreground/60"
-								style="left: {pct(c.question.threshold)}"
+								style="left: {pct(c.def.threshold)}"
 							></span>
 						</span>
 					</button>
 				{/each}
 			</div>
 
-			<!-- Detail: the question behind the hovered card, or the next thing to fix -->
-			<div class="min-h-40 rounded-lg border border-dashed p-4 text-sm">
-				{#if focusCheck}
-					{@const c = focusCheck}
-					<p class="flex items-center gap-2 text-xs text-muted-foreground">
-						<span class="rounded bg-muted px-1.5 py-0.5 font-mono">{kind(c)}</span>
-						<span>×{c.question.weight}</span>
-						<span>pass ≥ {c.question.threshold}</span>
-						{#if c.question.required}<span class="text-bad">required</span>{/if}
-					</p>
-					<p class="mt-2 leading-snug">“{c.question.instructions}”</p>
-					{#if c.question.type === 'score'}
-						<ol class="mt-3 space-y-1 text-xs">
-							{#each (c.question.criteria as ScoreCriteria).levels as lvl, li (li)}
-								<li
-									class="flex gap-2 {li === c.level && result.state !== 'empty'
-										? 'text-foreground'
-										: 'text-muted-foreground/60'}"
+			{#if editing}
+				<div class="pop-in flex flex-col gap-3 rounded-lg border p-3 text-sm">
+					{#each checks as d, i (d.id)}
+						<div class="flex flex-col gap-1.5 border-b pb-3 last:border-b-0">
+							<div class="flex items-center gap-2">
+								<input
+									bind:value={d.label}
+									aria-label="Label"
+									class="w-full bg-transparent font-medium outline-none"
+								/>
+								<label class="flex items-center gap-1 text-xs text-muted-foreground">
+									<input type="checkbox" bind:checked={d.required} class="accent-[var(--good)]" />
+									required
+								</label>
+								<button
+									class="px-1 text-muted-foreground hover:text-bad"
+									aria-label="Remove {d.label}"
+									onclick={() => removeCheck(i)}
 								>
-									<span class="w-3 font-mono">{li + 1}</span>{lvl}
-								</li>
-							{/each}
-						</ol>
+									×
+								</button>
+							</div>
+							<textarea
+								bind:value={d.question}
+								rows="3"
+								aria-label="Question"
+								class="field-sizing-content resize-none rounded-md bg-muted/50 px-2 py-1.5 outline-none focus:bg-muted"
+							></textarea>
+						</div>
+					{/each}
+					<form
+						class="flex gap-2"
+						onsubmit={(e) => {
+							e.preventDefault();
+							addCheck();
+						}}
+					>
+						<input
+							bind:value={draft}
+							placeholder="Add a check: ask a yes/no question"
+							class="w-full rounded-md border bg-transparent px-2 py-1.5 outline-none focus:border-foreground/40"
+						/>
+						<button
+							class="chip shrink-0"
+							type="submit"
+							disabled={!draft.trim() || checks.length >= MAX_CHECKS}
+						>
+							add
+						</button>
+					</form>
+					<div class="flex justify-between text-xs">
+						<button class="text-muted-foreground hover:text-foreground" onclick={resetChecks}>
+							Reset to starter
+						</button>
+						<button class="font-medium hover:underline" onclick={() => (editing = false)}>
+							Done
+						</button>
+					</div>
+				</div>
+			{:else}
+				<!-- Detail: the question behind the hovered card, or the next thing to fix -->
+				<div class="min-h-36 rounded-lg border border-dashed p-4 text-sm">
+					{#if focusCheck}
+						{@const c = focusCheck}
+						<p class="flex items-center gap-2 text-xs text-muted-foreground">
+							<span class="rounded bg-muted px-1.5 py-0.5 font-mono">yes / no</span>
+							<span>×{c.def.weight}</span>
+							<span>pass ≥ {c.def.threshold}</span>
+							{#if c.def.required}<span class="text-bad">required</span>{/if}
+						</p>
+						<p class="mt-2 leading-snug">“{c.def.question}”</p>
+						{#if c.spans.length}
+							<p class="mt-2 text-xs text-muted-foreground">
+								Based on {c.spans.length === 1
+									? 'the highlighted line'
+									: `${c.spans.length} highlighted lines`}
+							</p>
+						{/if}
+						<p class="mt-3 font-mono text-xs {c.passed ? 'text-good' : 'text-muted-foreground'}">
+							→ {result.state === 'empty' ? '…' : c.answer}
+						</p>
+					{:else if status === 'error'}
+						<p class="text-bad">{errorText}</p>
+					{:else if !checks.length}
+						<p class="text-muted-foreground">No checks yet.</p>
+					{:else if result.state === 'empty'}
+						<p class="text-muted-foreground">Hover a check to see what Preflyte asks.</p>
+					{:else if nextFix}
+						<p class="text-muted-foreground">Next</p>
+						<button class="mt-1 text-left font-medium hover:underline" onclick={() => fix(nextFix)}>
+							Add what answers “{nextFix.def.label}” <span class="text-muted-foreground">↵</span>
+						</button>
+					{:else}
+						<p class="text-good">Every check passes.</p>
 					{/if}
-					<p class="mt-3 font-mono text-xs {c.passed ? 'text-good' : 'text-muted-foreground'}">
-						→ {result.state === 'empty' ? '…' : c.answer}
-					</p>
-				{:else if result.state === 'empty'}
-					<p class="text-muted-foreground">Hover a card to see what Preflyte asks.</p>
-				{:else if nextFix}
-					<p class="text-muted-foreground">Next</p>
-					<button class="mt-1 text-left font-medium hover:underline" onclick={() => fix(nextFix)}>
-						{nextFix.hint} <span class="text-muted-foreground">↵</span>
-					</button>
-				{:else}
-					<p class="text-good">All six questions pass.</p>
-				{/if}
-			</div>
+				</div>
+				<button
+					class="self-start text-sm text-muted-foreground hover:text-foreground"
+					onclick={() => (editing = true)}
+				>
+					Build your own checks →
+				</button>
+			{/if}
 		</aside>
 	</div>
 
 	<p class="relative mx-auto mt-14 max-w-5xl text-xs text-muted-foreground/70">
-		Previewed in your browser with the same questions and math as full scoring.
-		<a href={resolve('/demo')} class="underline hover:text-foreground">Full scoring</a>
+		Your checks are saved in this browser.
 	</p>
 </div>
 
@@ -387,6 +592,9 @@
 	}
 	.pop {
 		animation: pop 120ms ease-out;
+	}
+	.pop-in {
+		animation: rise 200ms ease-out;
 	}
 	.done {
 		animation: rise 400ms cubic-bezier(0.2, 0.8, 0.2, 1);

@@ -1,4 +1,4 @@
-// Two sample tickets: one agent-ready, one vague. Used by the home page and /demo.
+// Two sample tickets for the home page: one agent-ready, one vague.
 
 export const SAMPLES = {
 	strong: {

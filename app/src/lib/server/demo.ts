@@ -1,4 +1,4 @@
-// Seed data for the /demo page: a ready-made definition of done and two sample tickets.
+// Starter checks used by /api/score when a call names no check set.
 
 import { LIBRARY } from '$lib/library';
 import { eq } from 'drizzle-orm';
@@ -24,7 +24,7 @@ export async function seedDemoRubric(db: Db, jevModel: string) {
 
 	const created = await createRubric(db, {
 		name: DEMO_RUBRIC_NAME,
-		description: 'Built from the question library by the demo page.',
+		description: 'Built from the question library for API calls that name no check set.',
 		jevModel
 	});
 	const questions = DEMO_QUESTIONS.map((id) => {
@@ -36,5 +36,3 @@ export async function seedDemoRubric(db: Db, jevModel: string) {
 	await publishDraft(db, created.id, 1);
 	return created.id;
 }
-
-export { SAMPLES as DEMO_SAMPLES } from '$lib/samples';
