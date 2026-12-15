@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, tick } from 'svelte';
+	import { tick } from 'svelte';
 	import {
 		labelFor,
 		segments,
@@ -11,28 +11,12 @@
 	import { SAMPLES } from '$lib/samples';
 	import type { CheckResult } from '$lib/server/check';
 
-	// Checks are the user's own: start from three, edit freely, kept in this browser.
-	const STORE = 'preflyte.checks.v2';
+	// Checks are the user's own for this visit: every page load starts from the three starters.
 	const MAX_CHECKS = 8;
 	const clone = (defs: CheckDef[]) => defs.map((d) => ({ ...d }));
 	let checks = $state<CheckDef[]>(clone(STARTER_CHECKS));
 	let editing = $state(false);
 	let draft = $state('');
-	let loaded = false;
-
-	onMount(() => {
-		try {
-			const saved = JSON.parse(localStorage.getItem(STORE) ?? 'null') as CheckDef[] | null;
-			if (Array.isArray(saved)) checks = saved.filter((d) => typeof d?.question === 'string');
-		} catch {
-			// Ignore a corrupt entry and keep the starter checks.
-		}
-		loaded = true;
-	});
-	$effect(() => {
-		const json = JSON.stringify(checks);
-		if (loaded) localStorage.setItem(STORE, json);
-	});
 
 	function addCheck() {
 		const question = draft.trim();
@@ -518,10 +502,6 @@
 			{/if}
 		</aside>
 	</div>
-
-	<p class="relative mx-auto mt-14 max-w-5xl text-xs text-muted-foreground/70">
-		Your checks are saved in this browser.
-	</p>
 </div>
 
 <style>
