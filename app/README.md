@@ -3,6 +3,24 @@
 SvelteKit app: the landing page, the definition-of-done editor with versioning, and the JSON API that the MCP
 server will call. Architecture: [../docs/architecture](../docs/architecture/README.md).
 
+## Just look at it (no database, no keys)
+
+The home page scores a prompt or ticket live in your browser, so it needs only Node 22:
+
+```bash
+cd app
+npm install
+npm run dev               # open http://localhost:5173
+```
+
+Type what you want done (or click **vague** / **ready**). Six cards answer the same questions as the demo
+definition of done; hover one to see the question, its answer type (yes/no probability or a level), its
+weight and pass mark, and the words in your text it used. Click a red card to add what's missing. When every
+required question passes and the score clears 70: **Consider it done 👍**.
+
+With `API_KEYS` unset, `npm run dev` leaves every page open on your machine. The rest of this file sets up
+Postgres and JEV for real scoring.
+
 ## Run it
 
 Prerequisites: **Node 22** (`nvm use`; the app refuses Node 23) and a Docker daemon. On macOS without Docker
@@ -48,7 +66,7 @@ For deployed environments, set the same variables in the host's secret store, no
 
 | Path                                  | What                                                                                      |
 | ------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `src/routes/+page.svelte`             | Landing page                                                                              |
+| `src/routes/+page.svelte`             | Home: live preflight check (scored in the browser by `src/lib/preflight.ts`)              |
 | `src/routes/rubrics`                  | List and create definitions of done                                                       |
 | `src/routes/demo`                     | Paste a ticket and score it                                                               |
 | `src/routes/rubrics/[id]/v/[version]` | Edit a draft, publish it, view published versions                                         |
