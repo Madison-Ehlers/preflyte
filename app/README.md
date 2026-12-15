@@ -19,7 +19,7 @@ weight and pass mark, and the words in your text it used. Click a red card to ad
 required question passes and the score clears 70: **Consider it done 👍**.
 
 With `API_KEYS` unset, `npm run dev` leaves every page open on your machine. The rest of this file sets up
-Postgres and JEV for real scoring.
+Postgres and a scoring key for full scoring.
 
 ## Run it
 
@@ -27,7 +27,7 @@ Prerequisites: **Node 22** (`nvm use`; the app refuses Node 23) and a Docker dae
 Desktop: `brew install colima docker-compose && colima start`.
 
 ```bash
-cp .env.example .env      # add JEV_API_KEY to score items (see "JEV key" below)
+cp .env.example .env      # add the scoring key to score items (see "Scoring key" below)
 npm install
 npm run db:start          # Postgres 17 in Docker (compose.yaml), waits on the healthcheck
 npm run db:push           # create the tables (prompts to confirm; add -- --force when there is no TTY)
@@ -40,13 +40,13 @@ Reset the database with `docker compose down -v && npm run db:start && npm run d
 
 Open [localhost:5173/demo](http://localhost:5173/demo) ("Try it" in the header). Click **Create the demo
 definition of done** once, load the strong or the vague example (or paste your own ticket) and hit **Score it**.
-You get a 0-100 score, ready or not, and a pass/fail line per question. Without a JEV key it shows the exact
-request it would send instead of scoring. Demo runs are stored as work items with source `demo`.
+You get a 0-100 score, ready or not, and a pass/fail line per question. Without a scoring key it shows what
+would be scored instead. Demo runs are stored as work items with source `demo`.
 
-## JEV key
+## Scoring key
 
-Scoring calls JEV. Everything else (editing and publishing rubrics) works without a key, and `/api/score`
-answers `502 JEV_API_KEY is not set.` until one is configured.
+Full scoring calls a hosted scoring model. Everything else (editing and publishing rubrics) works without a
+key, and `/api/score` answers `503` until one is configured. The variable names below are internal.
 
 1. Get a key. Either:
    - **TypeSafe direct:** sign in at [console.typesafe.ai](https://console.typesafe.ai), create a key at
@@ -72,10 +72,10 @@ For deployed environments, set the same variables in the host's secret store, no
 | `src/routes/rubrics/[id]/v/[version]` | Edit a draft, publish it, view published versions                                         |
 | `src/routes/api`                      | JSON API (`/api/rubrics`, `/api/rubrics/:id/versions[/:version[/publish]]`, `/api/score`) |
 | `src/lib/library.ts`                  | Our library of well-worded "done" questions                                               |
-| `src/lib/jev-types.ts`                | Question shapes, validation, and the JEV `questions` payload                              |
+| `src/lib/jev-types.ts`                | Question shapes, validation, and the `questions` payload sent for scoring                 |
 | `src/lib/server/rubrics.ts`           | Versioning: drafts, publish, content hash                                                 |
-| `src/lib/server/scoring.ts`           | Build the JEV request, interpret answers, store score runs                                |
-| `src/lib/server/jev.ts`               | JEV HTTP client with retries                                                              |
+| `src/lib/server/scoring.ts`           | Build the scoring request, interpret answers, store score runs                            |
+| `src/lib/server/jev.ts`               | Scoring HTTP client with retries                                                          |
 | `src/lib/server/db/schema.ts`         | Postgres schema (Drizzle)                                                                 |
 | `src/lib/components/ui`               | shadcn-svelte components                                                                  |
 
@@ -129,7 +129,7 @@ curl -s "$PREFLYTE_URL/api/score" \
   -H "Authorization: Bearer $PREFLYTE_KEY" -H 'content-type: application/json' \
   -d '{ "version": 1, "title": "Improve exports" }'
 
-# See exactly what would be sent to JEV, without calling it or storing anything
+# See exactly what would be scored, without scoring or storing anything
 curl -s "$PREFLYTE_URL/api/score" \
   -H "Authorization: Bearer $PREFLYTE_KEY" -H 'content-type: application/json' \
   -d '{ "dryRun": true, "version": 1, "title": "Improve exports" }'
@@ -148,13 +148,13 @@ before the key is checked.
 | ---------- | ----------------------------------------------------------------------------------------------------- |
 | `rubricId` | Definition of done to score against. Omitted: the built-in demo one (created on the first call).      |
 | `version`  | Published version number of its questions, or `"latest"` (default). Drafts are refused.               |
-| `dryRun`   | `true`: return the JEV request per item instead of scoring. Works without a JEV key.                  |
+| `dryRun`   | `true`: return what would be scored per item instead of scoring. Works without a scoring key.         |
 | `title` …  | One ticket at the top level: `title` (required), `body`, `kind`, `labels`, `parents` (nearest first). |
 | `items`    | Or up to 20 tickets: `[{ externalId?, title, body, kind, labels, parents }]`.                         |
 
-The response names the `rubricId`, the `version` actually used, `jevModel` and `passScore`, then per item a
+The response names the `rubricId`, the `version` actually used and `passScore`, then per item a
 0-100 `score`, `passed`, and a result per question. Errors are `{ "error": "…" }`: `400` bad input, `401` bad
-key, `404` unknown version, `502` JEV failed, `503` no `JEV_API_KEY` on the server.
+key, `404` unknown version, `502` scoring failed, `503` scoring not set up on the server.
 
 ## Deploy
 

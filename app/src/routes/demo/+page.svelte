@@ -49,9 +49,8 @@
 
 	{#if !data.hasKey}
 		<p class="mt-6 max-w-xl rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
-			<strong>No JEV key configured.</strong> Scoring is off, but you can still see the request we
-			would send. Add <code>JEV_API_KEY</code> to <code>app/.env</code>, run
-			<code>npm run jev:check</code>, and restart the server.
+			<strong>Scoring is not set up.</strong> You can still see what would be scored. To turn it on,
+			add the scoring key to <code>app/.env</code> (see the app README) and restart the server.
 		</p>
 	{/if}
 
@@ -198,7 +197,7 @@
 						</Badge>
 					</div>
 					<p class="mt-1 text-xs text-muted-foreground">
-						Rubric v{result.rubricVersion} · {result.jevModel}
+						Rubric v{result.rubricVersion}
 					</p>
 					<ul class="mt-6 divide-y border-y">
 						{#each result.rows as row (row.key)}

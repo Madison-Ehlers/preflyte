@@ -48,7 +48,7 @@ describe('createJevClient', () => {
 	});
 
 	it('fails clearly without a key or on an error status', async () => {
-		await expect(createJevClient({ baseUrl: 'x' })(request)).rejects.toThrow('JEV_API_KEY');
+		await expect(createJevClient({ baseUrl: 'x' })(request)).rejects.toThrow('scoring API key');
 		const fetch = vi.fn(async () => new Response('bad question', { status: 400 }));
 		await expect(
 			createJevClient({ apiKey: 'k', baseUrl: 'x', fetch })(request)

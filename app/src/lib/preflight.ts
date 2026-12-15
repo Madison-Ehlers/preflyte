@@ -1,8 +1,8 @@
 // Instant, in-browser preview of a Preflyte check.
 //
 // It asks the same six library questions as the demo definition of done, answers each one with simple text
-// rules instead of JEV, and scores the answers exactly like the server does (weights, per-question
-// thresholds, required questions, pass score). Real scoring goes through JEV via /api/score.
+// rules instead of the scoring model, and scores the answers exactly like the server does (weights,
+// per-question thresholds, required questions, pass score). Full scoring goes through /api/score.
 
 import { LIBRARY, type LibraryQuestion } from './library';
 import type { ScoreCriteria } from './jev-types';
@@ -24,12 +24,12 @@ export type Check = {
 	question: LibraryQuestion;
 	/** Short label for the card. */
 	label: string;
-	/** 0..1, the same scale the server normalizes JEV answers to. */
+	/** 0..1, the same scale the server normalizes model answers to. */
 	value: number;
 	/** For score questions: the level picked (0-based). */
 	level: number | null;
 	passed: boolean;
-	/** What JEV-style answer this is, e.g. "Yes · 0.92" or "Level 3 of 4". */
+	/** What kind of answer this is, e.g. "Yes · 0.92" or "Level 3 of 4". */
 	answer: string;
 	/** One short line on what to add, shown when the check fails. */
 	hint: string;

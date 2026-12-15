@@ -306,10 +306,6 @@
 						<Label for="pass">Pass score</Label>
 						<Input id="pass" type="number" min="0" max="100" bind:value={passScore} class="w-24" />
 					</div>
-					<div class="grid gap-1.5">
-						<Label for="model">JEV model</Label>
-						<Input id="model" bind:value={jevModel} class="w-36 font-mono text-xs" />
-					</div>
 					<div class="grid min-w-60 flex-1 gap-1.5">
 						<Label for="log">What changed</Label>
 						<Input id="log" bind:value={changelog} placeholder="optional" />
@@ -356,8 +352,7 @@
 					{data.version.changelog}
 				</p>{/if}
 			<p class="mt-2 text-sm text-muted-foreground">
-				Pass score {data.version.passScore} · JEV
-				<span class="font-mono">{data.version.jevModel}</span>
+				Pass score {data.version.passScore}
 			</p>
 
 			<ol class="mt-8 divide-y border-y">
@@ -380,9 +375,9 @@
 			</form>
 
 			<details class="mt-10">
-				<summary class="cursor-pointer text-sm text-muted-foreground">What JEV receives</summary>
+				<summary class="cursor-pointer text-sm text-muted-foreground">What gets scored</summary>
 				<pre class="mt-3 overflow-x-auto rounded-md bg-muted p-4 text-xs">{JSON.stringify(
-						data.jevQuestions,
+						data.scoringQuestions,
 						null,
 						2
 					)}</pre>

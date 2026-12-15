@@ -7,7 +7,7 @@ import type { RequestHandler } from './$types';
 export const GET: RequestHandler = ({ params }) =>
 	handle(async () => {
 		const v = await getVersion(db, params.id, versionParam(params.version));
-		return { ...v, jevQuestions: toJevQuestions(v.questions) };
+		return { ...v, scoringQuestions: toJevQuestions(v.questions) };
 	});
 
 /** Replace a draft's settings and questions. */

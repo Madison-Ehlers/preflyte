@@ -55,7 +55,8 @@ export function createJevClient(opts: {
 	const url = opts.baseUrl.replace(/\/+$/, '') + path;
 
 	return async (request) => {
-		if (!opts.apiKey) throw new JevError('JEV_API_KEY is not set.');
+		if (!opts.apiKey)
+			throw new JevError('Scoring is not set up on this server (no scoring API key).');
 		for (let attempt = 1; ; attempt++) {
 			let res: Response;
 			try {
@@ -72,11 +73,11 @@ export function createJevClient(opts: {
 					await sleep(500 * 2 ** attempt);
 					continue;
 				}
-				throw new JevError(`Could not reach JEV: ${reason}`);
+				throw new JevError(`Could not reach the scoring service: ${reason}`);
 			}
 			if (res.ok) {
 				const data = (await res.json()) as JevResponse;
-				if (!data?.answers) throw new JevError('JEV response has no answers.');
+				if (!data?.answers) throw new JevError('The scoring service returned no answers.');
 				return data;
 			}
 			if (RETRYABLE.has(res.status) && attempt < maxAttempts) {
@@ -86,8 +87,10 @@ export function createJevClient(opts: {
 				);
 				continue;
 			}
+			// The upstream body names the provider; keep it in the server log, not in the response.
 			const text = await res.text().catch(() => '');
-			throw new JevError(`JEV returned ${res.status}: ${text.slice(0, 300)}`, res.status);
+			console.error(`[scoring] upstream ${res.status}: ${text.slice(0, 300)}`);
+			throw new JevError(`The scoring service returned ${res.status}.`, res.status);
 		}
 	};
 }

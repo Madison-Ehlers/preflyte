@@ -314,8 +314,8 @@
 	</div>
 
 	<p class="relative mx-auto mt-14 max-w-5xl text-xs text-muted-foreground/70">
-		Previewed in your browser with the same questions and math the server sends to JEV.
-		<a href={resolve('/demo')} class="underline hover:text-foreground">Score with JEV</a>
+		Previewed in your browser with the same questions and math as full scoring.
+		<a href={resolve('/demo')} class="underline hover:text-foreground">Full scoring</a>
 	</p>
 </div>
 

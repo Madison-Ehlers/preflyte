@@ -5,13 +5,20 @@ import { RubricError } from './rubrics';
 /** Turn known errors into JSON responses; rethrow anything else. */
 export async function handle<T>(fn: () => Promise<T>, status = 200) {
 	try {
-		return json(await fn(), { status });
+		return json(stripModel(await fn()), { status });
 	} catch (e) {
 		if (e instanceof RubricError)
 			return json({ error: e.message, details: e.details }, { status: e.status });
 		if (e instanceof JevError) return json({ error: e.message }, { status: 502 });
 		throw e;
 	}
+}
+
+/** Responses don't expose which scoring model a version is pinned to; it stays in the database. */
+function stripModel<T>(data: T): T {
+	return JSON.parse(
+		JSON.stringify(data, (k, v: unknown) => (k === 'jevModel' ? undefined : v))
+	) as T;
 }
 
 export function versionParam(v: string) {

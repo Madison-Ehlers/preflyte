@@ -29,13 +29,15 @@ function toItem(
 	};
 }
 
+const withoutModel = ({ model: _model, ...rest }: { model: string } & Raw) => rest;
+
 /**
  * Score tickets against a definition of done (rubric) version.
  *
  * Body: { rubricId?, version?, dryRun?, items: WorkItem[] } or a single ticket at the top level
  * ({ rubricId?, version?, title, body?, kind?, labels?, parents? }). Each item's `parents` go nearest first.
  * Without rubricId the built-in demo definition of done is used (created on first call).
- * dryRun returns the exact JEV request for each item without calling JEV or storing anything.
+ * dryRun returns what would be scored for each item without scoring or storing anything.
  */
 export const POST: RequestHandler = async ({ request, locals }) => {
 	const body = (await request.json().catch(() => null)) as Raw | null;
@@ -69,7 +71,6 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		const meta = {
 			rubricId,
 			version: resolved.version,
-			jevModel: resolved.jevModel,
 			passScore: resolved.passScore
 		};
 
@@ -80,14 +81,14 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 				dryRun: true,
 				requests: items.map((item) => ({
 					externalId: item.externalId,
-					request: buildJevRequest(item, { jevModel: resolved.jevModel, questions })
+					request: withoutModel(buildJevRequest(item, { jevModel: resolved.jevModel, questions }))
 				}))
 			};
 		}
 
 		if (!JEV_API_KEY)
 			throw new RubricError(
-				'JEV_API_KEY is not set on the server, so nothing can be scored. Add "dryRun": true to see the request that would be sent.',
+				'Scoring is not set up on this server yet. Add "dryRun": true to see what would be scored.',
 				503
 			);
 
