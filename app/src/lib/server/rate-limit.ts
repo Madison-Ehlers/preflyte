@@ -2,7 +2,7 @@
 // the real limit is a multiple of this; it stops casual abuse, not a determined attacker.
 
 const WINDOW_MS = 60_000;
-export const MAX_PER_WINDOW = 20;
+export const MAX_PER_WINDOW = 60;
 
 const hits = new Map<string, { start: number; count: number }>();
 

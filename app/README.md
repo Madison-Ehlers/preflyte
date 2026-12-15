@@ -22,7 +22,7 @@ for it. **Build your own checks** edits, adds and removes checks (up to 8); they
 When every required check passes and the score clears 70: **Consider it done 👍**.
 
 The page calls `POST /api/check`, which is public (no API key) so the page works signed out. It is limited to
-20 calls a minute per client and stores nothing. Without a scoring key it answers `503` and the page says
+60 calls a minute per client and stores nothing. Without a scoring key it answers `503` and the page says
 scoring is not set up.
 
 With `API_KEYS` unset, `npm run dev` leaves every page open on your machine. The rest of this file sets up

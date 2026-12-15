@@ -106,7 +106,7 @@
 				status = 'error';
 			}
 		};
-		const timer = setTimeout(() => void run(), 900);
+		const timer = setTimeout(() => void run(), 200);
 		return () => {
 			clearTimeout(timer);
 			ctrl.abort();
