@@ -49,6 +49,9 @@
 	--ring: oklch(0.556 0 0);
 	--good: oklch(0.82 0.17 155);
 	--bad: oklch(0.7 0.19 22);
+	/* from the runway-lights logo */
+	--runway: oklch(0.84 0.14 215);
+	--amber: oklch(0.82 0.16 75);
 }
 
 @theme inline {
@@ -76,6 +79,8 @@
 	--color-ring: var(--ring);
 	--color-good: var(--good);
 	--color-bad: var(--bad);
+	--color-runway: var(--runway);
+	--color-amber: var(--amber);
 }
 
 @layer base {

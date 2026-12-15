@@ -70,8 +70,8 @@ export function isPublicPath(pathname: string) {
 		pathname === '/api/health' ||
 		pathname === '/api/check' ||
 		pathname.startsWith('/_app/') ||
-		pathname === '/favicon.svg' ||
-		pathname === '/favicon.png' ||
-		pathname === '/robots.txt'
+		pathname === '/robots.txt' ||
+		pathname === '/manifest.webmanifest' ||
+		/^\/(favicon\.(ico|png|svg)|apple-touch-icon\.png|icon-\d+\.png)$/.test(pathname)
 	);
 }
