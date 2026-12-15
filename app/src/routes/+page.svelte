@@ -8,7 +8,7 @@
 		type CheckDef,
 		type Span
 	} from '$lib/preflight';
-	import { SAMPLES } from '$lib/samples';
+	import { pick, READY, VAGUE } from '$lib/samples';
 	import type { CheckResult } from '$lib/server/check';
 
 	// Checks are the user's own for this visit: every page load starts from the three starters.
@@ -259,8 +259,8 @@
 
 			<div class="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
 				<span>Try</span>
-				<button class="chip" onclick={() => load(SAMPLES.vague)}>vague</button>
-				<button class="chip" onclick={() => load(SAMPLES.strong)}>ready</button>
+				<button class="chip" onclick={() => load(pick(VAGUE, text.split('\n')[0]))}>vague</button>
+				<button class="chip" onclick={() => load(pick(READY, text.split('\n')[0]))}>ready</button>
 				{#if text}
 					<button
 						class="chip ml-auto"
