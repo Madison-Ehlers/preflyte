@@ -1,12 +1,26 @@
 <script lang="ts">
 	import './layout.css';
 	import { resolve } from '$app/paths';
-	import { dev } from '$app/env';
-	import { injectAnalytics } from '@vercel/analytics/sveltekit';
+	import { browser, dev } from '$app/env';
+	import { page } from '$app/state';
+	import { inject, pageview } from '@vercel/analytics';
 	import favicon from '$lib/assets/favicon.svg';
 	import type { LayoutProps } from './$types';
 
-	injectAnalytics({ mode: dev ? 'development' : 'production' });
+	// @vercel/analytics/sveltekit still subscribes to $app/stores, which SvelteKit 3
+	// removed (it throws app_stores_removed on load). Use the generic entry and
+	// report page views from $app/state instead, as that wrapper does.
+	if (browser) {
+		inject({
+			mode: dev ? 'development' : 'production',
+			framework: 'sveltekit',
+			disableAutoTrack: true
+		});
+	}
+
+	$effect(() => {
+		if (page.route.id) pageview({ route: page.route.id, path: page.url.pathname });
+	});
 
 	let { children }: LayoutProps = $props();
 </script>
