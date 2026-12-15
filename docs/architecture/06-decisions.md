@@ -4,7 +4,7 @@
 - Work items live in **GitHub Issues** first. Scoring must account for parent structure: epics, milestones,
   sub-tickets.
 - **JEV** is the decision API that scores items.
-- The **customer defines done**; DODGate offers well-worded language to help them.
+- The **customer defines done**; Preflyte offers well-worded language to help them.
 - Customers connect over **MCP** and ask it to score their items. The MCP server comes later.
 - **Postgres in Docker** for now. **SvelteKit** for the web app and the backend. **shadcn-svelte** for UI.
 - The UI stays very simple: a landing page with minimal text.
@@ -27,6 +27,6 @@
 ## Open questions
 - Which trackers after GitHub: Linear, Jira?
 - Does a customer have one definition of done, or one per item kind (epic vs issue vs bug)?
-- Should DODGate write results back to the tracker (a label or comment), or only answer over MCP?
+- Should Preflyte write results back to the tracker (a label or comment), or only answer over MCP?
 - How do customers sign in, and where do we keep their tracker tokens?
 - Hosting for the app and Postgres once it leaves local Docker.

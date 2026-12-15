@@ -1,52 +1,101 @@
+import { JEV_API_KEY, JEV_MODEL } from '$app/env/private';
 import { db } from '$lib/server/db';
-import { handle } from '$lib/server/http';
+import { seedDemoRubric } from '$lib/server/demo';
+import { handle, parseVersion } from '$lib/server/http';
 import { jev } from '$lib/server/jev-client';
-import { RubricError } from '$lib/server/rubrics';
-import { scoreItem, type ItemKind, type WorkItemInput } from '$lib/server/scoring';
-import { str } from '$lib/jev-types';
+import { RubricError, versionForScoring } from '$lib/server/rubrics';
+import { buildJevRequest, scoreItem, type ItemKind, type WorkItemInput } from '$lib/server/scoring';
+import { str, type QuestionInput } from '$lib/jev-types';
 import type { RequestHandler } from './$types';
 
 type Raw = Record<string, unknown>;
 const KINDS: ItemKind[] = ['epic', 'milestone', 'issue', 'subtask'];
+const MAX_ITEMS = 20;
 
-function toItem(raw: Raw, fallbackSource: string): Omit<WorkItemInput, 'parents'> {
+function toItem(
+	raw: Raw,
+	fallbackSource: string,
+	fallbackId: string
+): Omit<WorkItemInput, 'parents'> {
 	const kind = str(raw.kind) as ItemKind;
 	return {
 		source: str(raw.source) || fallbackSource,
-		externalId: str(raw.externalId),
+		externalId: str(raw.externalId) || fallbackId,
 		url: str(raw.url) || undefined,
 		kind: KINDS.includes(kind) ? kind : 'issue',
-		title: str(raw.title),
+		title: str(raw.title).trim(),
 		body: str(raw.body),
 		labels: Array.isArray(raw.labels) ? raw.labels.map((l) => str(l)) : []
 	};
 }
 
 /**
- * Score work items with a rubric's published version.
- * Body: { rubricId, version?, items: WorkItem[] }, each item with `parents` nearest first.
- * Tracker fetching (GitHub) comes with the MCP server; for now the caller sends each item with its parents.
+ * Score tickets against a definition of done (rubric) version.
+ *
+ * Body: { rubricId?, version?, dryRun?, items: WorkItem[] } or a single ticket at the top level
+ * ({ rubricId?, version?, title, body?, kind?, labels?, parents? }). Each item's `parents` go nearest first.
+ * Without rubricId the built-in demo definition of done is used (created on first call).
+ * dryRun returns the exact JEV request for each item without calling JEV or storing anything.
  */
-export const POST: RequestHandler = async ({ request }) => {
-	const body = (await request.json().catch(() => ({}))) as Raw;
+export const POST: RequestHandler = async ({ request, locals }) => {
+	const body = (await request.json().catch(() => null)) as Raw | null;
 	return handle(async () => {
-		const rubricId = str(body.rubricId);
-		if (!rubricId) throw new RubricError('rubricId is required.');
-		const version = typeof body.version === 'number' ? body.version : undefined;
-		const rawItems = Array.isArray(body.items) ? (body.items as Raw[]) : [];
-		if (!rawItems.length) throw new RubricError('Send at least one item.');
+		if (!body || typeof body !== 'object' || Array.isArray(body))
+			throw new RubricError('Send a JSON object body.');
+
+		const version = parseVersion(body.version);
+		const dryRun = body.dryRun === true;
+		const rubricId = str(body.rubricId) || (await seedDemoRubric(db, JEV_MODEL ?? 'jev-1.14.0'));
+
+		const rawItems = Array.isArray(body.items) ? (body.items as Raw[]) : body.title ? [body] : [];
+		if (!rawItems.length) throw new RubricError('Send a ticket (title, body) or items: [...].');
+		if (rawItems.length > MAX_ITEMS)
+			throw new RubricError(`Send at most ${MAX_ITEMS} items per call.`);
+
+		const stamp = Date.now();
+		const items: WorkItemInput[] = rawItems.map((raw, i) => {
+			const base = toItem(raw, 'api', `api-${locals.apiKeyName ?? 'anon'}-${stamp}-${i}`);
+			if (!base.title) throw new RubricError(`Item ${i + 1} needs a title.`);
+			const parents = Array.isArray(raw.parents)
+				? (raw.parents as Raw[]).map((p, j) =>
+						toItem(p, base.source, `${base.externalId}-parent-${j}`)
+					)
+				: [];
+			return { ...base, parents };
+		});
+
+		// Resolve the version once so every item (and the response) uses the same one.
+		const resolved = await versionForScoring(db, rubricId, version);
+		const meta = {
+			rubricId,
+			version: resolved.version,
+			jevModel: resolved.jevModel,
+			passScore: resolved.passScore
+		};
+
+		if (dryRun) {
+			const questions = resolved.questions as unknown as (QuestionInput & { id: string })[];
+			return {
+				...meta,
+				dryRun: true,
+				requests: items.map((item) => ({
+					externalId: item.externalId,
+					request: buildJevRequest(item, { jevModel: resolved.jevModel, questions })
+				}))
+			};
+		}
+
+		if (!JEV_API_KEY)
+			throw new RubricError(
+				'JEV_API_KEY is not set on the server, so nothing can be scored. Add "dryRun": true to see the request that would be sent.',
+				503
+			);
 
 		const results = [];
-		for (const raw of rawItems) {
-			const base = toItem(raw, 'manual');
-			const parents = Array.isArray(raw.parents)
-				? (raw.parents as Raw[]).map((p) => toItem(p, base.source))
-				: [];
-			if (!base.externalId || !base.title)
-				throw new RubricError('Each item needs externalId and title.');
-			const outcome = await scoreItem(db, jev, { rubricId, version, item: { ...base, parents } });
-			results.push({ externalId: base.externalId, ...outcome });
+		for (const item of items) {
+			const outcome = await scoreItem(db, jev, { rubricId, version: resolved.version, item });
+			results.push({ externalId: item.externalId, ...outcome });
 		}
-		return { results };
+		return { ...meta, results };
 	});
 };

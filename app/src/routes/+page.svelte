@@ -23,7 +23,7 @@
 	</div>
 	<div>
 		<p class="font-medium">2. Connect</p>
-		<p class="mt-1 text-muted-foreground">Link DODGate to your AI client over MCP.</p>
+		<p class="mt-1 text-muted-foreground">Link Preflyte to your AI client over MCP.</p>
 	</div>
 	<div>
 		<p class="font-medium">3. Score</p>

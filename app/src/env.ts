@@ -3,7 +3,16 @@ import { defineEnvVars } from '@sveltejs/kit/env';
 const optional = (fallback?: string) => (value: string | undefined) => value || fallback;
 
 export const variables = defineEnvVars({
-	DATABASE_URL: { description: 'The database connection string.' },
+	DATABASE_URL: {
+		description:
+			'The database connection string. Checked when the server first touches the database.',
+		schema: optional()
+	},
+	API_KEYS: {
+		description:
+			'Static API keys, comma separated, each as name:key (e.g. madison:…,coworker:…). Required in production; every /api call and every page except the landing page needs one.',
+		schema: optional()
+	},
 	JEV_API_KEY: {
 		description: 'API key for the JEV decisions API. Needed to score items.',
 		schema: optional()

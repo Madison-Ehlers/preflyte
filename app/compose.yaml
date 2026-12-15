@@ -5,13 +5,13 @@ services:
     ports:
       - 5432:5432
     environment:
-      POSTGRES_USER: dodgate
-      POSTGRES_PASSWORD: dodgate
-      POSTGRES_DB: dodgate
+      POSTGRES_USER: preflyte
+      POSTGRES_PASSWORD: preflyte
+      POSTGRES_DB: preflyte
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U dodgate']
+      test: ['CMD-SHELL', 'pg_isready -U preflyte']
       interval: 5s
       retries: 10
 volumes:
