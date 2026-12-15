@@ -56,6 +56,10 @@ describe('isPublicPath', () => {
 		expect(isPublicPath('/api/score')).toBe(false);
 		expect(isPublicPath('/demo')).toBe(false);
 		expect(isPublicPath('/api/check')).toBe(true);
+		for (const icon of ['/favicon.ico', '/favicon.png', '/apple-touch-icon.png', '/icon-512.png'])
+			expect(isPublicPath(icon)).toBe(true);
+		expect(isPublicPath('/manifest.webmanifest')).toBe(true);
+		expect(isPublicPath('/icon-512.png/x')).toBe(false);
 		expect(isPublicPath('/rubrics')).toBe(false);
 	});
 });

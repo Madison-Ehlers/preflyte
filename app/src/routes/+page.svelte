@@ -319,7 +319,7 @@
 						class="fill-none ring {result.state === 'done'
 							? 'stroke-good'
 							: result.state === 'close'
-								? 'stroke-amber-400'
+								? 'stroke-amber'
 								: 'stroke-bad'}"
 						stroke-width="8"
 						stroke-linecap="round"
@@ -377,7 +377,7 @@
 										? 'bg-good'
 										: c.def.required
 											? 'bg-bad'
-											: 'bg-amber-400'}"
+											: 'bg-amber'}"
 							></span>
 						</span>
 						<!-- answer vs threshold -->
@@ -508,7 +508,7 @@
 	.spotlight {
 		background: radial-gradient(
 			600px circle at var(--mx, 70%) var(--my, 20%),
-			color-mix(in oklch, var(--good) 9%, transparent),
+			color-mix(in oklch, var(--runway) 10%, transparent),
 			transparent 60%
 		);
 	}
