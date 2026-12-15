@@ -1,8 +1,12 @@
 <script lang="ts">
 	import './layout.css';
 	import { resolve } from '$app/paths';
+	import { dev } from '$app/env';
+	import { injectAnalytics } from '@vercel/analytics/sveltekit';
 	import favicon from '$lib/assets/favicon.svg';
 	import type { LayoutProps } from './$types';
+
+	injectAnalytics({ mode: dev ? 'development' : 'production' });
 
 	let { children }: LayoutProps = $props();
 </script>
