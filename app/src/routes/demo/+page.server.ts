@@ -64,10 +64,12 @@ export const actions: Actions = {
 
 			// Without a key, show what we would send so the page is still useful.
 			if (!JEV_API_KEY) {
-				const preview = buildJevRequest(item, { jevModel: version.jevModel, questions });
+				const { model: _model, ...preview } = buildJevRequest(item, {
+					jevModel: version.jevModel,
+					questions
+				});
 				return fail(503, {
-					error:
-						'JEV_API_KEY is not set, so nothing was scored. Here is the request that would be sent.',
+					error: 'Scoring is not set up on this server yet. Here is what would be scored.',
 					preview: JSON.stringify(preview, null, 2)
 				});
 			}
@@ -80,7 +82,6 @@ export const actions: Actions = {
 					passed: outcome.passed,
 					passScore: version.passScore,
 					rubricVersion: outcome.rubricVersion,
-					jevModel: outcome.jevModel,
 					rows: outcome.results.map((r) => {
 						const q = byKey.get(r.key)!;
 						return {

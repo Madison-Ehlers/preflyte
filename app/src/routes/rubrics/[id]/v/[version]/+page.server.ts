@@ -21,7 +21,7 @@ export const load: PageServerLoad = async ({ params }) => {
 			rubric,
 			version,
 			questions,
-			jevQuestions: toJevQuestions(questions),
+			scoringQuestions: toJevQuestions(questions),
 			library: LIBRARY
 		};
 	} catch (e) {
