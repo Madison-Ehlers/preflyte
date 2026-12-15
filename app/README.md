@@ -1,4 +1,4 @@
-# DODGate app
+# Preflyte app
 
 SvelteKit app: the landing page, the definition-of-done editor with versioning, and the JSON API that the MCP
 server will call. Architecture: [../docs/architecture](../docs/architecture/README.md).
@@ -67,7 +67,7 @@ For deployed environments, set the same variables in the host's secret store, no
 npm run check   # types
 npm run lint    # prettier + eslint
 npm test        # unit tests (the Postgres tests are skipped)
-npm run test:db # everything, incl. Postgres tests, against a separate dodgate_test database
+npm run test:db # everything, incl. Postgres tests, against a separate preflyte_test database
 ```
 
 ## API keys
@@ -91,15 +91,15 @@ API_KEYS="madison:dg_…,coworker:dg_…"
 ## Try it with curl
 
 ```bash
-export DODGATE_URL=https://<your-deployment>   # or http://localhost:5173
-export DODGATE_KEY=dg_…                        # your key from API_KEYS
+export PREFLYTE_URL=https://<your-deployment>   # or http://localhost:5173
+export PREFLYTE_KEY=dg_…                        # your key from API_KEYS
 
 # Is my key accepted?
-curl -s "$DODGATE_URL/api/me" -H "Authorization: Bearer $DODGATE_KEY"
+curl -s "$PREFLYTE_URL/api/me" -H "Authorization: Bearer $PREFLYTE_KEY"
 
 # Score one ticket with the latest published version of the built-in demo definition of done
-curl -s "$DODGATE_URL/api/score" \
-  -H "Authorization: Bearer $DODGATE_KEY" -H 'content-type: application/json' \
+curl -s "$PREFLYTE_URL/api/score" \
+  -H "Authorization: Bearer $PREFLYTE_KEY" -H 'content-type: application/json' \
   -d '{
     "title": "Add Export CSV button to the invoices table",
     "body": "Acceptance: clicking Export downloads a CSV of the filtered rows, opens in Excel.",
@@ -107,18 +107,18 @@ curl -s "$DODGATE_URL/api/score" \
   }'
 
 # Pin a version of the questions: "version": 1 (a published version number) or "latest" (default)
-curl -s "$DODGATE_URL/api/score" \
-  -H "Authorization: Bearer $DODGATE_KEY" -H 'content-type: application/json' \
+curl -s "$PREFLYTE_URL/api/score" \
+  -H "Authorization: Bearer $PREFLYTE_KEY" -H 'content-type: application/json' \
   -d '{ "version": 1, "title": "Improve exports" }'
 
 # See exactly what would be sent to JEV, without calling it or storing anything
-curl -s "$DODGATE_URL/api/score" \
-  -H "Authorization: Bearer $DODGATE_KEY" -H 'content-type: application/json' \
+curl -s "$PREFLYTE_URL/api/score" \
+  -H "Authorization: Bearer $PREFLYTE_KEY" -H 'content-type: application/json' \
   -d '{ "dryRun": true, "version": 1, "title": "Improve exports" }'
 
 # Which definitions of done and versions exist?
-curl -s "$DODGATE_URL/api/rubrics" -H "Authorization: Bearer $DODGATE_KEY"
-curl -s "$DODGATE_URL/api/rubrics/<rubricId>/versions" -H "Authorization: Bearer $DODGATE_KEY"
+curl -s "$PREFLYTE_URL/api/rubrics" -H "Authorization: Bearer $PREFLYTE_KEY"
+curl -s "$PREFLYTE_URL/api/rubrics/<rubricId>/versions" -H "Authorization: Bearer $PREFLYTE_KEY"
 ```
 
 Always send `content-type: application/json`: SvelteKit rejects a cross-site form-encoded POST with `403`
@@ -147,10 +147,10 @@ The app is one Node server plus Postgres. Whatever the host, it needs these secr
    tables once from your machine: `DATABASE_URL=<url> npm run db:push -- --force`. Run it again after a schema
    change.
 2. **App**, either:
-   - **Docker** (Fly.io, Render, Railway, Cloud Run, a VM): `docker build -t dodgate app` then
-     `docker run -p 3000:3000 -e DATABASE_URL=… -e API_KEYS=… -e JEV_API_KEY=… dodgate`. It listens on
+   - **Docker** (Fly.io, Render, Railway, Cloud Run, a VM): `docker build -t preflyte app` then
+     `docker run -p 3000:3000 -e DATABASE_URL=… -e API_KEYS=… -e JEV_API_KEY=… preflyte`. It listens on
      `PORT` (3000) and has a health check on `/api/health`.
    - **Vercel:** import the repo with root directory `app`; builds there switch to `adapter-vercel`
      automatically. Set the secrets as environment variables. Turn off Vercel Authentication (Deployment
      Protection) for the production URL, or external curl calls hit Vercel's login page instead of the API.
-3. Check it: `curl $DODGATE_URL/api/health`, then the curl examples above.
+3. Check it: `curl $PREFLYTE_URL/api/health`, then the curl examples above.

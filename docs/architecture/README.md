@@ -1,6 +1,6 @@
-# DODGate architecture
+# Preflyte architecture
 
-DODGate scores work items (tickets, epics, milestones, sub-tasks) against a **definition of done that the
+Preflyte scores work items (tickets, epics, milestones, sub-tasks) against a **definition of done that the
 customer writes**. The goal is to have every item well scoped, with a specific and testable "done", before an
 AI agent or a person starts on it.
 
@@ -18,9 +18,9 @@ AI agent or a person starts on it.
 
 ```mermaid
 flowchart LR
-  user[Customer's AI client<br/>Claude, Cursor, ...] -- MCP --> mcp[DODGate MCP server<br/>later]
-  mcp -- HTTPS --> api[DODGate API<br/>SvelteKit server routes]
-  web[DODGate web app<br/>SvelteKit + shadcn-svelte] --> api
+  user[Customer's AI client<br/>Claude, Cursor, ...] -- MCP --> mcp[Preflyte MCP server<br/>later]
+  mcp -- HTTPS --> api[Preflyte API<br/>SvelteKit server routes]
+  web[Preflyte web app<br/>SvelteKit + shadcn-svelte] --> api
   api -- fetch item + parents --> tracker[(Tracker<br/>GitHub Issues first)]
   api -- state + questions --> jev[JEV decisions API]
   api --> db[(Postgres)]
@@ -28,7 +28,7 @@ flowchart LR
 
 1. The customer defines **done** in the web app as a set of questions (a *rubric*), starting from our library
    of well-worded questions. Each publish creates a new immutable **version**.
-2. The customer connects DODGate to their AI client over **MCP** and asks it to score their items.
+2. The customer connects Preflyte to their AI client over **MCP** and asks it to score their items.
 3. The **API** fetches each item with its **parent chain** (epic, milestone, parent issue) so the scorer can
    judge an item in context, sends it to **JEV** with the questions of the pinned rubric version, and stores
    every answer linked to the question that produced it.

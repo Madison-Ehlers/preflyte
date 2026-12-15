@@ -6,7 +6,7 @@
 
 ## Why JEV fits
 
-DODGate asks the same kind of question over and over: *does this item meet this criterion?* JEV is built for
+Preflyte asks the same kind of question over and over: *does this item meet this criterion?* JEV is built for
 exactly that. It returns a probability or a level for each question, typically in under a second, and costs
 little per call. Calibrated probabilities give us thresholds we can tune per question instead of a binary
 LLM opinion.

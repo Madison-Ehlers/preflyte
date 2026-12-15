@@ -1,4 +1,4 @@
-// Shapes shared by the UI and the server: DODGate questions and the JEV payload built from them.
+// Shapes shared by the UI and the server: Preflyte questions and the JEV payload built from them.
 
 export type QuestionType = 'noul' | 'score' | 'choice';
 

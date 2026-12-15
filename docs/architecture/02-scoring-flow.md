@@ -4,7 +4,7 @@
 sequenceDiagram
   participant C as Customer AI client
   participant M as MCP server (later)
-  participant A as DODGate API
+  participant A as Preflyte API
   participant T as Tracker (GitHub)
   participant J as JEV
   participant D as Postgres
