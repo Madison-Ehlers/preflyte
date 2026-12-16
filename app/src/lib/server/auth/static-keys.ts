@@ -1,4 +1,5 @@
-// Static API keys. See docs/architecture/07-api-access.md.
+// Legacy static API keys (API_KEYS), kept working while people move to workspace API keys made in the app.
+// See docs/architecture/07-api-access.md and 08-users-and-workspaces.md.
 //
 // API_KEYS holds named keys, comma separated: `madison:<key>,coworker:<key>`. Keys are compared as SHA-256
 // digests with timingSafeEqual, so a comparison takes the same time whatever the key.
@@ -63,10 +64,11 @@ export function keyFromHeaders(headers: Headers): string | null {
 	return headers.get('x-api-key')?.trim() || null;
 }
 
-/** Paths anyone can open: the home page and its check endpoint (rate limited), health check, built assets. */
+/** Paths anyone can open: home page and its check endpoint (rate limited), sign-in, health check, assets. */
 export function isPublicPath(pathname: string) {
 	return (
 		pathname === '/' ||
+		pathname === '/login' ||
 		pathname === '/api/health' ||
 		pathname === '/api/check' ||
 		pathname.startsWith('/_app/') ||

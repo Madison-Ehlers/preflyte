@@ -26,8 +26,9 @@ The page calls `POST /api/check`, which is public (no API key) so the page works
 60 calls a minute per client and stores nothing. Without a scoring key it answers `503` and the page says
 scoring is not set up.
 
-With `API_KEYS` unset, `npm run dev` leaves every page open on your machine. The rest of this file sets up
-Postgres for the rubric editor and `/api/score`.
+Everything else needs you signed in (or a workspace API key). Locally, `/login` offers email + password: the
+first sign-in with an email makes the account. The rest of this file sets up Postgres for sign-in, the rubric
+editor and `/api/score`.
 
 ## Run it
 
@@ -88,29 +89,25 @@ npm test        # unit tests (the Postgres tests are skipped)
 npm run test:db # everything, incl. Postgres tests, against a separate preflyte_test database
 ```
 
-## API keys
+## Sign-in, workspaces and API keys
 
-Every `/api` call and every page except the landing page needs an API key. Keys are static and opaque, set
-in `API_KEYS` as `name:key` pairs (one for Madison, one for a coworker):
+People sign in with GitHub and work in **workspaces** (teams) as owner, admin or member. Check sets, tickets
+and scores belong to a workspace. Details: [08-users-and-workspaces.md](../docs/architecture/08-users-and-workspaces.md).
 
-```bash
-npm run keys:new   # prints a fresh random key; run it once per person
-# then on the host (never in the repo or chat):
-API_KEYS="madison:dg_…,coworker:dg_…"
-```
-
-- API calls: `Authorization: Bearer <key>` (or `X-API-Key: <key>`). Wrong or missing key: `401`.
-- Browser pages (`/rubrics`): the browser asks you to sign in; any username, the key as password.
-- `GET /api/health` is open (for the host's health check). `GET /api/me` tells you which key you used.
-- Locally, leaving `API_KEYS` empty keeps `npm run dev` open. In production an empty `API_KEYS` makes every
-  protected route answer `503`, so a missing secret never leaves the app open.
-- To rotate a key, change its value in `API_KEYS` and restart/redeploy. The name shows up in stored item IDs.
+- **Workspace page** (`/workspace`, the avatar in the header): people and roles, invites (copy the link and
+  send it; it works for whoever signs in with that email), API keys, switching and creating workspaces.
+- **API keys**: admins make them on the workspace page. Each key is shown once, stored as a hash, acts on its
+  workspace only, and can be revoked there. Send it as `Authorization: Bearer <key>` (or `X-API-Key`).
+- **Legacy keys**: `API_KEYS="madison:dg_…,coworker:dg_…"` still works for API calls and acts on the
+  `default` workspace (the one that holds checks made before sign-in). Remove it once everyone has a workspace
+  key.
+- `GET /api/health` is open. `GET /api/me` tells you which key or person you are and which workspace you act on.
 
 ## Try it with curl
 
 ```bash
 export PREFLYTE_URL=https://<your-deployment>   # or http://localhost:5173
-export PREFLYTE_KEY=dg_…                        # your key from API_KEYS
+export PREFLYTE_KEY=pf_…                        # a key from the workspace page
 
 # Is my key accepted?
 curl -s "$PREFLYTE_URL/api/me" -H "Authorization: Bearer $PREFLYTE_KEY"
@@ -154,12 +151,18 @@ before the key is checked.
 
 The response names the `rubricId`, the `version` actually used and `passScore`, then per item a
 0-100 `score`, `passed`, and a result per question. Errors are `{ "error": "…" }`: `400` bad input, `401` bad
-key, `404` unknown version, `502` scoring failed, `503` scoring not set up on the server.
+key, `403` your role can't do that, `404` unknown version or another workspace's check set, `502` scoring failed, `503` scoring not set up on the server.
 
 ## Deploy
 
 The app is one Node server plus Postgres. Whatever the host, it needs these secrets: `DATABASE_URL`,
-`API_KEYS`, `JEV_API_KEY` (plus `JEV_BASE_URL`/`JEV_PATH`/`JEV_MODEL` if not the defaults).
+`BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `INITIAL_OWNER_EMAILS`,
+`JEV_API_KEY` (plus `JEV_BASE_URL`/`JEV_PATH`/`JEV_MODEL` if not the defaults, and `API_KEYS` while legacy keys
+are still in use).
+
+**GitHub sign-in** needs a GitHub OAuth app per URL (GitHub → Settings → Developer settings → OAuth Apps → New):
+homepage `<url>`, callback `<url>/api/auth/callback/github`. Put its client ID and a generated client secret in
+`GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`, and `<url>` in `BETTER_AUTH_URL`.
 
 1. **Database:** any Postgres 15+ reachable from the host (Neon, Supabase, RDS, a container…). Create the
    tables once from your machine: `DATABASE_URL=<url> npm run db:push -- --force`. Run it again after a schema

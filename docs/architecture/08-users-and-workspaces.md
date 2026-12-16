@@ -1,0 +1,72 @@
+# Users, workspaces and API keys
+
+People sign in with GitHub. Every check set, ticket and score belongs to a **workspace** (a team). A person
+can be in several workspaces and switch between them; API keys belong to one workspace.
+
+Built on [Better Auth](https://better-auth.com) inside the app, with its organization and API key plugins,
+storing everything in our Postgres through drizzle. Code: `app/src/lib/server/auth/`, `app/src/hooks.server.ts`,
+`app/src/lib/roles.ts`.
+
+## Roles
+
+| Role | Can |
+|---|---|
+| Owner | Everything, including deleting the workspace and changing other owners |
+| Admin | Invite and remove people, change roles, make and revoke API keys, publish check sets |
+| Member | See everything in the workspace, create check sets, edit drafts; can't publish or manage people |
+
+Roles are Better Auth access-control statements (`app/src/lib/roles.ts`): the default organization ones plus
+`apiKey` and `checks: [edit, publish]`. The same file hides buttons in the UI. API keys act as **admin** in
+their workspace.
+
+## How a request is identified (`hooks.server.ts`)
+
+1. `/api/auth/*` goes to Better Auth (GitHub callback, sessions).
+2. An API key in `Authorization: Bearer` or `X-API-Key` on an `/api` path:
+   - a legacy `API_KEYS` key acts on the workspace whose slug is `LEGACY_KEYS_WORKSPACE` (default `default`);
+   - a workspace key (`pf_…`) is verified by Better Auth (stored as a hash) and acts on its own workspace.
+   - A wrong key is `401`, never a fallback to a cookie session.
+3. Otherwise a session cookie: the session's **active workspace**, checked against `member` on every request.
+   If the person was removed from it, the session falls back to another workspace of theirs.
+4. Public paths (`/`, `/login`, `/api/check`, `/api/health`, assets) need nothing. Anything else without a
+   workspace: `401` JSON for `/api`, a redirect to `/login` for pages.
+
+Every rubric function in `rubrics.ts` takes the workspace id and treats another workspace's check set as
+not found (`404`). Scored items are stored in the caller's workspace.
+
+## First sign-in
+
+- Everyone gets a workspace of their own, as owner.
+- People whose email is in `INITIAL_OWNER_EMAILS` also become owners of the legacy workspace (slug `default`),
+  which holds every check set made before sign-in existed, and open there.
+
+## Invites
+
+Admins invite by email and role on `/workspace`. There is no email service yet, so the page shows a link to
+send by hand (`/invite/<id>`, valid 7 days). The invite only works for someone signed in with that email,
+so invite the email the person uses on GitHub.
+
+## Tables
+
+Better Auth's tables, mapped to ours: `user`, `session` (with `active_workspace_id`), `account` (GitHub
+link), `verification`, `member` (workspace, user, role), `invitation`, `apikey` (`key` is a hash,
+`reference_id` the workspace). Better Auth's "organization" is our existing `workspace` table, with `logo` and
+`metadata` columns added. Ids are UUIDs.
+
+## Settings
+
+| Variable | |
+|---|---|
+| `BETTER_AUTH_SECRET` | Signs sessions. Required outside local dev; `npm run keys:new` makes one. Different per environment. |
+| `BETTER_AUTH_URL` | This deployment's public URL. Without it, the request's host is used if it is localhost or `*.vercel.app`. |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | A GitHub OAuth app per environment, callback `<BETTER_AUTH_URL>/api/auth/callback/github`. |
+| `INITIAL_OWNER_EMAILS` | Comma-separated; see "First sign-in". |
+| `API_KEYS`, `LEGACY_KEYS_WORKSPACE` | Legacy static keys and the workspace they act on. Remove `API_KEYS` once everyone uses workspace keys. |
+
+Local development (`npm run dev`) also offers email + password sign-in, since there is no GitHub app on
+localhost. It is off in every build.
+
+## Not yet
+
+- Invite emails, SSO / Google sign-in, per-key permissions or rate limits, billing per workspace.
+- Tracker credentials per workspace (for the GitHub Issues connector).

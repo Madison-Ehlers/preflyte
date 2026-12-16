@@ -1,9 +1,9 @@
 // Starter checks used by /api/score when a call names no check set.
 
 import { LIBRARY } from '$lib/library';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { rubric } from './db/schema';
-import { createRubric, defaultWorkspace, publishDraft, saveDraft, type Db } from './rubrics';
+import { createRubric, publishDraft, saveDraft, type Db } from './rubrics';
 
 export const DEMO_RUBRIC_NAME = 'Demo: agent-ready ticket';
 
@@ -16,13 +16,15 @@ const DEMO_QUESTIONS = [
 	'context.problem'
 ];
 
-/** Create and publish the demo rubric from the question library, or return the existing one. */
-export async function seedDemoRubric(db: Db, jevModel: string) {
-	const ws = await defaultWorkspace(db);
-	const [existing] = await db.select().from(rubric).where(eq(rubric.name, DEMO_RUBRIC_NAME));
-	if (existing && existing.workspaceId === ws.id) return existing.id;
+/** Create and publish the workspace's demo rubric from the question library, or return the existing one. */
+export async function seedDemoRubric(db: Db, ws: string, jevModel: string) {
+	const [existing] = await db
+		.select()
+		.from(rubric)
+		.where(and(eq(rubric.name, DEMO_RUBRIC_NAME), eq(rubric.workspaceId, ws)));
+	if (existing) return existing.id;
 
-	const created = await createRubric(db, {
+	const created = await createRubric(db, ws, {
 		name: DEMO_RUBRIC_NAME,
 		description: 'Built from the question library for API calls that name no check set.',
 		jevModel
@@ -32,7 +34,7 @@ export async function seedDemoRubric(db: Db, jevModel: string) {
 		const { id: libraryId, theme: _theme, title: _title, ...rest } = q;
 		return { ...rest, criteria: rest.criteria ?? null, libraryId };
 	});
-	await saveDraft(db, created.id, 1, { passScore: 70, questions });
-	await publishDraft(db, created.id, 1);
+	await saveDraft(db, ws, created.id, 1, { passScore: 70, questions });
+	await publishDraft(db, ws, created.id, 1);
 	return created.id;
 }

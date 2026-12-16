@@ -10,7 +10,7 @@
 | 6 | Question library | `app/src/lib/library.ts` | **v0 now** | Our curated, well-worded "done" questions customers start from |
 | 7 | Tracker connectors | `app/src/lib/server/trackers/*` | later | Fetch an item, its parents and children. GitHub Issues first (sub-issues, milestones); Linear/Jira after |
 | 8 | MCP server | MCP TypeScript SDK, thin wrapper over the API | later | Tools the customer's AI client calls (below) |
-| 9 | Auth / workspaces | Static API keys now ([07-api-access.md](07-api-access.md)); TBD | later | Who the customer is, which rubrics and tracker credentials are theirs |
+| 9 | Auth / workspaces | Better Auth: GitHub sign-in, workspaces, roles, workspace API keys ([08-users-and-workspaces.md](08-users-and-workspaces.md)) | now | Who the customer is, which rubrics and tracker credentials are theirs |
 
 ## Planned MCP tools (component 8)
 

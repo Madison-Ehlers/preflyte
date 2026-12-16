@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isPublicPath, keyFromHeaders, matchKey, parseApiKeys } from './auth';
+import { isPublicPath, keyFromHeaders, matchKey, parseApiKeys } from './static-keys';
 
 const A = 'a'.repeat(32);
 const B = 'b'.repeat(32);
@@ -61,5 +61,7 @@ describe('isPublicPath', () => {
 		expect(isPublicPath('/manifest.webmanifest')).toBe(true);
 		expect(isPublicPath('/icon-512.png/x')).toBe(false);
 		expect(isPublicPath('/rubrics')).toBe(false);
+		expect(isPublicPath('/login')).toBe(true);
+		expect(isPublicPath('/workspace')).toBe(false);
 	});
 });

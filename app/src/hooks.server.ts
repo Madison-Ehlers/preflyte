@@ -1,47 +1,94 @@
-import { json } from '@sveltejs/kit';
+import { json, redirect } from '@sveltejs/kit';
 import type { Handle } from '@sveltejs/kit/hooks';
-import { building, dev } from '$app/env';
+import { building } from '$app/env';
 import { API_KEYS } from '$app/env/private';
-import { isPublicPath, keyFromHeaders, matchKey, parseApiKeys } from '$lib/server/auth';
+import { API_KEY_PREFIX, auth, authConfigured } from '$lib/server/auth';
+import { isPublicPath, keyFromHeaders, matchKey, parseApiKeys } from '$lib/server/auth/static-keys';
+import { activeWorkspaceFor, legacyWorkspace, roleIn } from '$lib/server/auth/workspaces';
+import { db } from '$lib/server/db';
+import { session as sessionTable } from '$lib/server/db/schema';
+import { eq } from 'drizzle-orm';
 
-const keys = parseApiKeys(API_KEYS);
+const legacyKeys = parseApiKeys(API_KEYS);
+let legacyWorkspaceId: string | undefined;
 
-if (!keys.length && !building)
-	console.warn(
-		dev
-			? '[auth] API_KEYS is not set: dev server is open to anyone who can reach it.'
-			: '[auth] API_KEYS is not set: every protected route answers 503 until it is.'
+/** Pages a signed-in person can open before they belong to any workspace. */
+const needsNoWorkspace = (p: string) =>
+	p === '/workspace' || p.startsWith('/workspace/') || p.startsWith('/invite/') || p === '/logout';
+
+const unauthorized = (message: string) =>
+	json(
+		{ error: message },
+		{ status: 401, headers: { 'www-authenticate': 'Bearer realm="Preflyte"' } }
 	);
 
-/** Every route except the landing page needs one of the API keys. */
+/**
+ * Who is calling, in this order:
+ * 1. Better Auth's own routes (/api/auth/*) go straight to Better Auth.
+ * 2. An API key (Authorization: Bearer, X-API-Key): a workspace key made in the app, or a legacy API_KEYS key.
+ * 3. A signed-in browser session, opened in the session's active workspace.
+ * Public paths need neither. Everything else: 401 JSON for /api, the sign-in page for pages.
+ */
 export const handle: Handle = async ({ event, resolve }) => {
+	if (building) return resolve(event);
 	const { pathname } = event.url;
-	if (isPublicPath(pathname)) return resolve(event);
-
 	const isApi = pathname.startsWith('/api/');
 
-	if (!keys.length) {
-		if (dev) {
-			event.locals.apiKeyName = 'dev';
-			return resolve(event);
+	if (pathname.startsWith('/api/auth/')) {
+		if (!authConfigured)
+			return json({ error: 'Sign-in is not set up on this server.' }, { status: 503 });
+		return auth.handler(event.request);
+	}
+
+	const key = keyFromHeaders(event.request.headers);
+	if (key && isApi) {
+		const legacyName = matchKey(legacyKeys, key);
+		if (legacyName) {
+			legacyWorkspaceId ??= (await legacyWorkspace(db)).id;
+			event.locals.workspaceId = legacyWorkspaceId;
+			event.locals.apiKeyName = legacyName;
+			event.locals.role = 'admin';
+			event.locals.via = 'legacy-key';
+		} else if (key.startsWith(API_KEY_PREFIX)) {
+			const result = await auth.api.verifyApiKey({ body: { key } }).catch(() => null);
+			if (result?.valid && result.key) {
+				event.locals.workspaceId = result.key.referenceId;
+				event.locals.apiKeyName = result.key.name ?? result.key.start ?? 'key';
+				event.locals.role = 'admin';
+				event.locals.via = 'api-key';
+			}
 		}
-		return json({ error: 'Server has no API keys configured (API_KEYS).' }, { status: 503 });
+		if (!event.locals.via && !isPublicPath(pathname))
+			return unauthorized('Invalid or revoked API key.');
+	} else if (authConfigured) {
+		const found = await auth.api.getSession({ headers: event.request.headers }).catch(() => null);
+		if (found) {
+			event.locals.user = found.user;
+			event.locals.session = found.session;
+			event.locals.via = 'session';
+			let wsId = found.session.activeOrganizationId;
+			let role = wsId ? await roleIn(db, found.user.id, wsId) : null;
+			if (!role) {
+				// No active workspace yet, or removed from it: fall back to another one they belong to.
+				wsId = await activeWorkspaceFor(db, found.user.id);
+				role = wsId ? await roleIn(db, found.user.id, wsId) : null;
+				await db
+					.update(sessionTable)
+					.set({ activeOrganizationId: wsId })
+					.where(eq(sessionTable.id, found.session.id));
+			}
+			if (wsId && role) {
+				event.locals.workspaceId = wsId;
+				event.locals.role = role;
+			}
+		}
 	}
 
-	const name = matchKey(keys, keyFromHeaders(event.request.headers));
-	if (name) {
-		event.locals.apiKeyName = name;
-		return resolve(event);
-	}
+	if (isPublicPath(pathname) || event.locals.workspaceId) return resolve(event);
+	if (event.locals.user && needsNoWorkspace(pathname)) return resolve(event);
 
-	// API callers get JSON; browsers get the native sign-in prompt (any username, the key as password).
-	return isApi
-		? json(
-				{ error: 'Missing or invalid API key. Send Authorization: Bearer <key>.' },
-				{ status: 401, headers: { 'www-authenticate': 'Bearer realm="Preflyte"' } }
-			)
-		: new Response('Sign in with any username and your API key as the password.', {
-				status: 401,
-				headers: { 'www-authenticate': 'Basic realm="Preflyte", charset="UTF-8"' }
-			});
+	if (isApi)
+		return unauthorized('Sign in, or send a workspace API key as Authorization: Bearer <key>.');
+	if (event.locals.user) redirect(303, '/workspace');
+	redirect(303, `/login?next=${encodeURIComponent(pathname + event.url.search)}`);
 };

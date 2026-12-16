@@ -1,10 +1,10 @@
 // Rubrics (definitions of done) and their versions. See docs/architecture/04-question-versioning.md.
 
 import { createHash } from 'node:crypto';
-import { and, asc, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import * as schema from './db/schema';
-import { question, rubric, rubricVersion, workspace } from './db/schema';
+import { question, rubric, rubricVersion } from './db/schema';
 import {
 	coerceQuestion,
 	str,
@@ -32,18 +32,29 @@ export type DraftInput = {
 	questions: QuestionInput[];
 };
 
-export async function defaultWorkspace(db: Db) {
-	const [ws] = await db
-		.insert(workspace)
-		.values({ name: 'Default', slug: 'default' })
-		.onConflictDoUpdate({ target: workspace.slug, set: { slug: 'default' } })
-		.returning();
-	return ws;
-}
+// Every function takes the workspace (`ws`, its id) the caller is acting in, and treats a check set from
+// another workspace as not found.
 
-export async function listRubrics(db: Db) {
-	const rubrics = await db.select().from(rubric).orderBy(desc(rubric.createdAt));
-	const versions = await db.select().from(rubricVersion).orderBy(desc(rubricVersion.version));
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function listRubrics(db: Db, ws: string) {
+	const rubrics = await db
+		.select()
+		.from(rubric)
+		.where(eq(rubric.workspaceId, ws))
+		.orderBy(desc(rubric.createdAt));
+	const versions = rubrics.length
+		? await db
+				.select()
+				.from(rubricVersion)
+				.where(
+					inArray(
+						rubricVersion.rubricId,
+						rubrics.map((r) => r.id)
+					)
+				)
+				.orderBy(desc(rubricVersion.version))
+		: [];
 	return rubrics.map((r) => {
 		const own = versions.filter((v) => v.rubricId === r.id);
 		return {
@@ -57,24 +68,35 @@ export async function listRubrics(db: Db) {
 
 export async function createRubric(
 	db: Db,
+	ws: string,
 	input: { name: string; description?: string; jevModel: string }
 ) {
 	const name = input.name.trim();
 	if (!name) throw new RubricError('Give the check set a name.');
-	const ws = await defaultWorkspace(db);
 	return db.transaction(async (tx) => {
 		const [r] = await tx
 			.insert(rubric)
-			.values({ workspaceId: ws.id, name, description: input.description?.trim() ?? '' })
+			.values({ workspaceId: ws, name, description: input.description?.trim() ?? '' })
 			.returning();
 		await tx.insert(rubricVersion).values({ rubricId: r.id, version: 1, jevModel: input.jevModel });
 		return r;
 	});
 }
 
-export async function getRubric(db: Db, id: string) {
-	const [r] = await db.select().from(rubric).where(eq(rubric.id, id));
+/** The check set, if it belongs to this workspace. */
+async function ownRubric(db: Db, ws: string, id: string) {
+	const [r] = UUID.test(id)
+		? await db
+				.select()
+				.from(rubric)
+				.where(and(eq(rubric.id, id), eq(rubric.workspaceId, ws)))
+		: [];
 	if (!r) throw new RubricError('Check set not found.', 404);
+	return r;
+}
+
+export async function getRubric(db: Db, ws: string, id: string) {
+	const r = await ownRubric(db, ws, id);
 	const versions = await db
 		.select()
 		.from(rubricVersion)
@@ -83,7 +105,8 @@ export async function getRubric(db: Db, id: string) {
 	return { ...r, versions };
 }
 
-export async function getVersion(db: Db, rubricId: string, version: number) {
+export async function getVersion(db: Db, ws: string, rubricId: string, version: number) {
+	await ownRubric(db, ws, rubricId);
 	const [v] = await db
 		.select()
 		.from(rubricVersion)
@@ -98,24 +121,25 @@ export async function getVersion(db: Db, rubricId: string, version: number) {
 }
 
 /** Latest published version, or a pinned version number. */
-export async function versionForScoring(db: Db, rubricId: string, version?: number) {
+export async function versionForScoring(db: Db, ws: string, rubricId: string, version?: number) {
 	if (version) {
-		const v = await getVersion(db, rubricId, version);
+		const v = await getVersion(db, ws, rubricId, version);
 		if (v.status === 'draft')
 			throw new RubricError('Drafts can’t be used for scoring; publish it first.');
 		return v;
 	}
+	await ownRubric(db, ws, rubricId);
 	const [v] = await db
 		.select()
 		.from(rubricVersion)
 		.where(and(eq(rubricVersion.rubricId, rubricId), eq(rubricVersion.status, 'published')));
 	if (!v) throw new RubricError('This check set has no published version yet.', 409);
-	return getVersion(db, rubricId, v.version);
+	return getVersion(db, ws, rubricId, v.version);
 }
 
 /** Start a draft copied from the latest published version. Returns the existing draft if there is one. */
-export async function newDraft(db: Db, rubricId: string) {
-	const r = await getRubric(db, rubricId);
+export async function newDraft(db: Db, ws: string, rubricId: string) {
+	const r = await getRubric(db, ws, rubricId);
 	const existing = r.versions.find((v) => v.status === 'draft');
 	if (existing) return existing;
 	const source = r.versions.find((v) => v.status === 'published') ?? r.versions[0];
@@ -154,11 +178,12 @@ export function coerceDraft(raw: Record<string, unknown>, fallbackModel: string)
 
 export async function saveDraft(
 	db: Db,
+	ws: string,
 	rubricId: string,
 	version: number,
 	raw: Record<string, unknown>
 ) {
-	const v = await getVersion(db, rubricId, version);
+	const v = await getVersion(db, ws, rubricId, version);
 	const input = coerceDraft(raw, v.jevModel);
 	const keys = input.questions.map((q) => q.key);
 	if (keys.some((k) => !k)) throw new RubricError('Every question needs a key.', 422);
@@ -188,7 +213,7 @@ export async function saveDraft(
 			);
 		}
 	});
-	return getVersion(db, rubricId, version);
+	return getVersion(db, ws, rubricId, version);
 }
 
 export function contentHash(v: {
@@ -205,8 +230,8 @@ export function contentHash(v: {
 	return createHash('sha256').update(JSON.stringify(payload)).digest('hex');
 }
 
-export async function publishDraft(db: Db, rubricId: string, version: number) {
-	const v = await getVersion(db, rubricId, version);
+export async function publishDraft(db: Db, ws: string, rubricId: string, version: number) {
+	const v = await getVersion(db, ws, rubricId, version);
 	if (v.status !== 'draft') throw new RubricError('Only a draft can be published.', 409);
 	const qs = v.questions as QuestionInput[];
 	const problems = validateQuestions(qs, v.passScore);
@@ -233,5 +258,5 @@ export async function publishDraft(db: Db, rubricId: string, version: number) {
 			.set({ status: 'published', contentHash: hash, publishedAt: new Date() })
 			.where(eq(rubricVersion.id, v.id));
 	});
-	return getVersion(db, rubricId, version);
+	return getVersion(db, ws, rubricId, version);
 }

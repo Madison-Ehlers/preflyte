@@ -1,5 +1,8 @@
 # API access (v0: static keys)
 
+> Superseded by [08-users-and-workspaces.md](08-users-and-workspaces.md). `API_KEYS` still works for API calls,
+> acting on the `default` workspace, until it is removed. Pages now use GitHub sign-in, not the key prompt.
+
 Until real auth and workspaces exist, the deployed app is protected by a short list of **static, opaque API
 keys**. It is enough to let two people (Madison and a coworker) call the API from anywhere with curl.
 
