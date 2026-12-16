@@ -4,16 +4,16 @@ Preflyte scores work items (tickets, epics, milestones, sub-tasks) against a **d
 customer writes**. The goal is to have every item well scoped, with a specific and testable "done", before an
 AI agent or a person starts on it.
 
-| Doc | What it covers |
-|---|---|
-| [01-components.md](01-components.md) | The pieces we're building and what each one owns |
-| [02-scoring-flow.md](02-scoring-flow.md) | How a "score my items" request goes from the MCP client to JEV and into the database |
-| [03-data-model.md](03-data-model.md) | Postgres tables |
-| [04-question-versioning.md](04-question-versioning.md) | How definitions of done (question sets) are drafted, published and versioned |
-| [05-jev.md](05-jev.md) | How we use JEV, the decision API that does the scoring |
-| [06-decisions.md](06-decisions.md) | Decisions made so far, guesses to confirm, and open questions |
-| [07-api-access.md](07-api-access.md) | Static API keys protecting the deployed app (v0, being replaced) |
-| [08-users-and-workspaces.md](08-users-and-workspaces.md) | GitHub sign-in, workspaces, roles, invites and workspace API keys |
+| Doc                                                      | What it covers                                                                       |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| [01-components.md](01-components.md)                     | The pieces we're building and what each one owns                                     |
+| [02-scoring-flow.md](02-scoring-flow.md)                 | How a "score my items" request goes from the MCP client to JEV and into the database |
+| [03-data-model.md](03-data-model.md)                     | Postgres tables                                                                      |
+| [04-question-versioning.md](04-question-versioning.md)   | How definitions of done (question sets) are drafted, published and versioned         |
+| [05-jev.md](05-jev.md)                                   | How we use JEV, the decision API that does the scoring                               |
+| [06-decisions.md](06-decisions.md)                       | Decisions made so far, guesses to confirm, and open questions                        |
+| [07-api-access.md](07-api-access.md)                     | Static API keys protecting the deployed app (v0, being replaced)                     |
+| [08-users-and-workspaces.md](08-users-and-workspaces.md) | GitHub sign-in, workspaces, roles, invites and workspace API keys                    |
 
 ## One-minute overview
 
@@ -27,7 +27,7 @@ flowchart LR
   api --> db[(Postgres)]
 ```
 
-1. The customer defines **done** in the web app as a set of questions (a *rubric*), starting from our library
+1. The customer defines **done** in the web app as a set of questions (a _rubric_), starting from our library
    of well-worded questions. Each publish creates a new immutable **version**.
 2. The customer connects Preflyte to their AI client over **MCP** and asks it to score their items.
 3. The **API** fetches each item with its **parent chain** (epic, milestone, parent issue) so the scorer can

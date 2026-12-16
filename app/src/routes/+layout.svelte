@@ -4,6 +4,7 @@
 	import { browser, dev } from '$app/env';
 	import { page } from '$app/state';
 	import { inject, pageview } from '@vercel/analytics';
+	import { Avatar } from '$lib/components/avatar';
 	import type { LayoutProps } from './$types';
 
 	// @vercel/analytics/sveltekit still subscribes to $app/stores, which SvelteKit 3
@@ -63,13 +64,7 @@
 					class="flex items-center gap-2 text-muted-foreground hover:text-foreground"
 					title={current ? `${current.name} settings` : 'Workspace'}
 				>
-					{#if data.me.image}
-						<img src={data.me.image} alt="" class="size-7 rounded-full" />
-					{:else}
-						<span class="grid size-7 place-items-center rounded-full bg-muted text-xs">
-							{data.me.name.slice(0, 1).toUpperCase()}
-						</span>
-					{/if}
+					<Avatar name={data.me.name} image={data.me.image} />
 					<span class="sr-only">Workspace settings</span>
 				</a>
 				<form method="POST" action="/logout">

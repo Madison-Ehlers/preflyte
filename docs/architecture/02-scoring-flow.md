@@ -31,14 +31,14 @@ An item is never scored alone. A sub-task like "add the export button" is only w
 
 ```ts
 type WorkItem = {
-  source: 'github' | 'linear' | 'jira' | 'manual';
-  externalId: string;           // e.g. "acme/web#123"
+  source: "github" | "linear" | "jira" | "manual";
+  externalId: string; // e.g. "acme/web#123"
   url?: string;
-  kind: 'epic' | 'milestone' | 'issue' | 'subtask';
+  kind: "epic" | "milestone" | "issue" | "subtask";
   title: string;
   body: string;
   labels: string[];
-  parents: WorkItem[];          // nearest first: parent issue, then epic, then milestone
+  parents: WorkItem[]; // nearest first: parent issue, then epic, then milestone
 };
 ```
 
@@ -51,8 +51,13 @@ For GitHub Issues: parent issue via the sub-issues API, milestone via `issue.mil
 
 ```json
 {
-  "item": { "kind": "issue", "title": "...", "body": "...", "labels": ["feature"] },
-  "parents": [ { "kind": "epic", "title": "...", "body": "..." } ]
+  "item": {
+    "kind": "issue",
+    "title": "...",
+    "body": "...",
+    "labels": ["feature"]
+  },
+  "parents": [{ "kind": "epic", "title": "...", "body": "..." }]
 }
 ```
 
@@ -63,11 +68,11 @@ One JEV call per item answers every question.
 
 Each question has a `type`, a `weight`, a `threshold` and `required`:
 
-| JEV type | Raw answer | Normalized value (0..1) |
-|---|---|---|
-| `noul` (yes/no) | probability of yes | the probability |
-| `score` (ordered levels) | fractional level index | `score / (levels - 1)` |
-| `choice` | probability per option | sum of probabilities of the options marked `passing` |
+| JEV type                 | Raw answer             | Normalized value (0..1)                              |
+| ------------------------ | ---------------------- | ---------------------------------------------------- |
+| `noul` (yes/no)          | probability of yes     | the probability                                      |
+| `score` (ordered levels) | fractional level index | `score / (levels - 1)`                               |
+| `choice`                 | probability per option | sum of probabilities of the options marked `passing` |
 
 - A question **passes** when its normalized value is at least its `threshold` (default 0.7).
 - The **item score** is the weighted mean of normalized values, 0 to 100.

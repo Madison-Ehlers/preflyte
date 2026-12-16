@@ -9,10 +9,10 @@ storing everything in our Postgres through drizzle. Code: `app/src/lib/server/au
 
 ## Roles
 
-| Role | Can |
-|---|---|
-| Owner | Everything, including deleting the workspace and changing other owners |
-| Admin | Invite and remove people, change roles, make and revoke API keys, publish check sets |
+| Role   | Can                                                                                             |
+| ------ | ----------------------------------------------------------------------------------------------- |
+| Owner  | Everything, including deleting the workspace and changing other owners                          |
+| Admin  | Invite and remove people, change roles, make and revoke API keys, publish check sets            |
 | Member | See everything in the workspace, create check sets, edit drafts; can't publish or manage people |
 
 Roles are Better Auth access-control statements (`app/src/lib/roles.ts`): the default organization ones plus
@@ -28,9 +28,10 @@ their workspace.
    - A wrong key is `401`, never a fallback to a cookie session.
 3. Otherwise a session cookie: the session's **active workspace**, checked against `member` on every request.
    If the person was removed from it, the session falls back to another workspace of theirs.
-4. Public paths (`/`, `/login`, `/api/check`, `/api/health`, assets) need nothing. Anything else without a
+4. Public routes (`/`, `/login`, `/api/check`, `/api/health`; matched on route id, see `auth/routes.ts`) need nothing. Anything else without a
    workspace: `401` JSON for `/api`, a redirect to `/login` for pages.
 
+Each load, action and endpoint then checks again with `auth/guard.ts` (`requireWorkspace`, `requireRole`).
 Every rubric function in `rubrics.ts` takes the workspace id and treats another workspace's check set as
 not found (`404`). Scored items are stored in the caller's workspace.
 
@@ -55,13 +56,13 @@ link), `verification`, `member` (workspace, user, role), `invitation`, `apikey` 
 
 ## Settings
 
-| Variable | |
-|---|---|
-| `BETTER_AUTH_SECRET` | Signs sessions. Required outside local dev; `npm run keys:new` makes one. Different per environment. |
-| `BETTER_AUTH_URL` | This deployment's public URL. Without it, the request's host is used if it is localhost or `*.vercel.app`. |
-| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | A GitHub OAuth app per environment, callback `<BETTER_AUTH_URL>/api/auth/callback/github`. |
-| `INITIAL_OWNER_EMAILS` | Comma-separated; see "First sign-in". |
-| `API_KEYS`, `LEGACY_KEYS_WORKSPACE` | Legacy static keys and the workspace they act on. Remove `API_KEYS` once everyone uses workspace keys. |
+| Variable                                   |                                                                                                            |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `BETTER_AUTH_SECRET`                       | Signs sessions. Required outside local dev; `npm run keys:new` makes one. Different per environment.       |
+| `BETTER_AUTH_URL`                          | This deployment's public URL. Without it, the request's host is used if it is localhost or `*.vercel.app`. |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | A GitHub OAuth app per environment, callback `<BETTER_AUTH_URL>/api/auth/callback/github`.                 |
+| `INITIAL_OWNER_EMAILS`                     | Comma-separated; see "First sign-in".                                                                      |
+| `API_KEYS`, `LEGACY_KEYS_WORKSPACE`        | Legacy static keys and the workspace they act on. Remove `API_KEYS` once everyone uses workspace keys.     |
 
 Local development (`npm run dev`) also offers email + password sign-in, since there is no GitHub app on
 localhost. It is off in every build.

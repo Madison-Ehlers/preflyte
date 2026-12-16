@@ -1,7 +1,8 @@
 import { JEV_API_KEY, JEV_MODEL } from '$app/env/private';
 import { db } from '$lib/server/db';
 import { seedDemoRubric } from '$lib/server/demo';
-import { handle, parseVersion, workspaceOf } from '$lib/server/http';
+import { handle, parseVersion } from '$lib/server/http';
+import { requireWorkspace } from '$lib/server/auth/guard';
 import { jev } from '$lib/server/jev-client';
 import { RubricError, versionForScoring } from '$lib/server/rubrics';
 import { buildJevRequest, scoreItem, type ItemKind, type WorkItemInput } from '$lib/server/scoring';
@@ -45,7 +46,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		if (!body || typeof body !== 'object' || Array.isArray(body))
 			throw new RubricError('Send a JSON object body.');
 
-		const ws = workspaceOf(locals);
+		const ws = requireWorkspace().workspaceId;
 		const version = parseVersion(body.version);
 		const dryRun = body.dryRun === true;
 		const rubricId =
@@ -57,8 +58,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 			throw new RubricError(`Send at most ${MAX_ITEMS} items per call.`);
 
 		const stamp = Date.now();
+		const caller = (locals.apiKeyName ?? locals.user?.id ?? 'anon').replace(/\s+/g, '-');
 		const items: WorkItemInput[] = rawItems.map((raw, i) => {
-			const caller = (locals.apiKeyName ?? locals.user?.id ?? 'anon').replace(/\s+/g, '-');
 			const base = toItem(raw, 'api', `api-${caller}-${stamp}-${i}`);
 			if (!base.title) throw new RubricError(`Item ${i + 1} needs a title.`);
 			const parents = Array.isArray(raw.parents)

@@ -61,3 +61,8 @@ export function can(role: string | null | undefined, action: Action): boolean {
 		(acts ?? []).every((a) => granted[k]?.includes(a))
 	);
 }
+
+/** A role from untrusted input, or null. */
+export function parseRole(v: unknown): Role | null {
+	return typeof v === 'string' && (ROLES as string[]).includes(v) ? (v as Role) : null;
+}

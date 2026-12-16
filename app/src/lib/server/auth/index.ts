@@ -50,8 +50,9 @@ export const auth = betterAuth({
 			}
 		: {},
 	emailAndPassword: { enabled: passwordEnabled },
+	// Server-side sessions: sign-out and removal revoke at once. 7 days, refreshed daily while in use.
 	session: {
-		expiresIn: 60 * 60 * 24 * 30,
+		expiresIn: 60 * 60 * 24 * 7,
 		updateAge: 60 * 60 * 24
 	},
 	databaseHooks: {

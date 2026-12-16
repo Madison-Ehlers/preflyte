@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { Avatar } from '$lib/components/avatar';
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
@@ -23,6 +24,19 @@
 	const inviteLink = (id: string) => `${data.origin}/invite/${id}`;
 	const roleLabel = (r: string | null) => ROLE_LABEL[r as Role] ?? r ?? '';
 </script>
+
+{#snippet roleSelect(selected: string, label: string, submitOnChange = false)}
+	<select
+		name="role"
+		aria-label={label}
+		class="h-9 rounded-md border border-input bg-transparent px-2 text-sm"
+		onchange={submitOnChange ? (e) => e.currentTarget.form?.requestSubmit() : undefined}
+	>
+		{#each ROLES as r (r)}
+			<option value={r} selected={selected === r} title={ROLE_HINT[r]}>{ROLE_LABEL[r]}</option>
+		{/each}
+	</select>
+{/snippet}
 
 <svelte:head><title>Workspace · Preflyte</title></svelte:head>
 
@@ -53,13 +67,7 @@
 			<ul class="mt-3 divide-y border-y">
 				{#each data.members as m (m.id)}
 					<li class="flex items-center gap-3 py-3">
-						{#if m.image}
-							<img src={m.image} alt="" class="size-7 rounded-full" />
-						{:else}
-							<span class="grid size-7 place-items-center rounded-full bg-muted text-xs">
-								{m.name.slice(0, 1).toUpperCase()}
-							</span>
-						{/if}
+						<Avatar name={m.name} image={m.image} />
 						<span class="min-w-0 flex-1">
 							<span class="block truncate text-sm font-medium">
 								{m.name}{m.userId === data.myUserId ? ' (you)' : ''}
@@ -69,16 +77,7 @@
 						{#if canManagePeople && m.userId !== data.myUserId}
 							<form method="POST" action="?/setRole" use:enhance>
 								<input type="hidden" name="memberId" value={m.id} />
-								<select
-									name="role"
-									aria-label="Role for {m.name}"
-									class="h-8 rounded-md border border-input bg-transparent px-2 text-sm"
-									onchange={(e) => e.currentTarget.form?.requestSubmit()}
-								>
-									{#each ROLES as r (r)}
-										<option value={r} selected={m.role === r}>{ROLE_LABEL[r]}</option>
-									{/each}
-								</select>
+								{@render roleSelect(m.role, `Role for ${m.name}`, true)}
 							</form>
 							<form method="POST" action="?/remove" use:enhance>
 								<input type="hidden" name="memberId" value={m.id} />
@@ -102,17 +101,7 @@
 						required
 						aria-label="Email"
 					/>
-					<select
-						name="role"
-						aria-label="Role"
-						class="h-9 rounded-md border border-input bg-transparent px-2 text-sm"
-					>
-						{#each ROLES as r (r)}
-							<option value={r} selected={r === 'member'} title={ROLE_HINT[r]}>
-								{ROLE_LABEL[r]}
-							</option>
-						{/each}
-					</select>
+					{@render roleSelect('member', 'Role')}
 					<Button type="submit">Invite</Button>
 				</form>
 				{#if form?.invited}

@@ -1,13 +1,11 @@
+import { requireRole, requireWorkspace } from '$lib/server/auth/guard';
 import { db } from '$lib/server/db';
-import { handle, requireRole, workspaceOf } from '$lib/server/http';
+import { handle } from '$lib/server/http';
 import { getRubric, newDraft } from '$lib/server/rubrics';
 import type { RequestHandler } from './$types';
 
-export const GET: RequestHandler = ({ params, locals }) =>
-	handle(async () => (await getRubric(db, workspaceOf(locals), params.id)).versions);
+export const GET: RequestHandler = ({ params }) =>
+	handle(async () => (await getRubric(db, requireWorkspace().workspaceId, params.id)).versions);
 
-export const POST: RequestHandler = ({ params, locals }) =>
-	handle(async () => {
-		requireRole(locals, { checks: ['edit'] }, 'start drafts');
-		return newDraft(db, workspaceOf(locals), params.id);
-	}, 201);
+export const POST: RequestHandler = ({ params }) =>
+	handle(() => newDraft(db, requireRole({ checks: ['edit'] }, 'start drafts'), params.id), 201);

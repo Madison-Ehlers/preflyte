@@ -63,17 +63,3 @@ export function keyFromHeaders(headers: Headers): string | null {
 	}
 	return headers.get('x-api-key')?.trim() || null;
 }
-
-/** Paths anyone can open: home page and its check endpoint (rate limited), sign-in, health check, assets. */
-export function isPublicPath(pathname: string) {
-	return (
-		pathname === '/' ||
-		pathname === '/login' ||
-		pathname === '/api/health' ||
-		pathname === '/api/check' ||
-		pathname.startsWith('/_app/') ||
-		pathname === '/robots.txt' ||
-		pathname === '/manifest.webmanifest' ||
-		/^\/(favicon\.(ico|png|svg)|apple-touch-icon\.png|icon-\d+\.png)$/.test(pathname)
-	);
-}
