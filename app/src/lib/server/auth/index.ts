@@ -35,7 +35,7 @@ export const auth = betterAuth({
 	appName: 'Preflyte',
 	// Set BETTER_AUTH_URL per deployment. Without it, the request's own host is used, if it is one of ours.
 	baseURL: BETTER_AUTH_URL || {
-		allowedHosts: ['localhost:*', '127.0.0.1:*', '*.vercel.app'],
+		allowedHosts: ['localhost:*', '127.0.0.1:*', 'preflyte.app', '*.preflyte.app', '*.vercel.app'],
 		protocol: dev ? 'http' : 'https'
 	},
 	secret: BETTER_AUTH_SECRET || DEV_SECRET,

@@ -56,13 +56,13 @@ link), `verification`, `member` (workspace, user, role), `invitation`, `apikey` 
 
 ## Settings
 
-| Variable                                   |                                                                                                                              |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| `BETTER_AUTH_SECRET`                       | Signs sessions. Required outside local dev; `npm run keys:new` makes one. Different per environment.                         |
-| `BETTER_AUTH_URL`                          | This deployment's public URL. Without it, the request's host is used if it is localhost or `*.vercel.app`.                   |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | A Google OAuth client (web application) with redirect URI `<BETTER_AUTH_URL>/api/auth/callback/google` for each environment. |
-| `INITIAL_OWNER_EMAILS`                     | Comma-separated; see "First sign-in".                                                                                        |
-| `API_KEYS`, `LEGACY_KEYS_WORKSPACE`        | Legacy static keys and the workspace they act on. Remove `API_KEYS` once everyone uses workspace keys.                       |
+| Variable                                   |                                                                                                                                              |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BETTER_AUTH_SECRET`                       | Signs sessions. Required outside local dev; `npm run keys:new` makes one. Different per environment.                                         |
+| `BETTER_AUTH_URL`                          | This deployment's public URL. Without it, the request's host is used if it is localhost, `preflyte.app`, `*.preflyte.app` or `*.vercel.app`. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | A Google OAuth client (web application) with redirect URI `<BETTER_AUTH_URL>/api/auth/callback/google` for each environment.                 |
+| `INITIAL_OWNER_EMAILS`                     | Comma-separated; see "First sign-in".                                                                                                        |
+| `API_KEYS`, `LEGACY_KEYS_WORKSPACE`        | Legacy static keys and the workspace they act on. Remove `API_KEYS` once everyone uses workspace keys.                                       |
 
 Local development (`npm run dev`) also offers email + password sign-in, since there is no Google client on
 localhost. It is off in every build.
