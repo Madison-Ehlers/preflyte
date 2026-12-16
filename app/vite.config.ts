@@ -27,6 +27,8 @@ export default defineConfig({
 				test: {
 					name: 'server',
 					environment: 'node',
+					// The Postgres-backed specs share one test database and truncate it, so run files one at a time.
+					fileParallelism: false,
 					include: ['src/**/*.{test,spec}.{js,ts}'],
 					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}']
 				}

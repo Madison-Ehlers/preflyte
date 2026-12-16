@@ -10,7 +10,35 @@ export const variables = defineEnvVars({
 	},
 	API_KEYS: {
 		description:
-			'Static API keys, comma separated, each as name:key (e.g. madison:…,coworker:…). Required in production; every /api call and every page except the landing page needs one.',
+			'Legacy static API keys, comma separated, each as name:key. They act on the workspace named by LEGACY_KEYS_WORKSPACE. Being replaced by workspace API keys made in the app; leave empty once those are in use.',
+		schema: optional()
+	},
+	LEGACY_KEYS_WORKSPACE: {
+		description: 'Slug of the workspace that the legacy API_KEYS act on.',
+		schema: optional('default')
+	},
+	BETTER_AUTH_SECRET: {
+		description:
+			'Secret that signs sessions (32+ random characters; `npm run keys:new` makes one). Required in production.',
+		schema: optional()
+	},
+	BETTER_AUTH_URL: {
+		description:
+			'Public URL of this deployment, e.g. https://preflyte.vercel.app. Google sends people back here after sign-in. Defaults to the URL of the request.',
+		schema: optional()
+	},
+	GOOGLE_CLIENT_ID: {
+		description:
+			'Client ID of the Google OAuth client (web application) used for "Continue with Google".',
+		schema: optional()
+	},
+	GOOGLE_CLIENT_SECRET: {
+		description: 'Client secret of that Google OAuth client.',
+		schema: optional()
+	},
+	INITIAL_OWNER_EMAILS: {
+		description:
+			'Comma-separated emails. When someone with one of these emails first signs in, they become an owner of the LEGACY_KEYS_WORKSPACE workspace, which holds the checks made before sign-in existed.',
 		schema: optional()
 	},
 	JEV_API_KEY: {

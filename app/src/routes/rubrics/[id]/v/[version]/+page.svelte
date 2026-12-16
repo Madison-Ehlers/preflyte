@@ -314,7 +314,13 @@
 
 				<div class="flex gap-2">
 					<Button type="submit" formaction="?/save" variant="outline">Save draft</Button>
-					<Button type="submit" formaction="?/publish">Publish v{data.version.version}</Button>
+					{#if data.canPublish}
+						<Button type="submit" formaction="?/publish">Publish v{data.version.version}</Button>
+					{:else}
+						<span class="self-center text-xs text-muted-foreground">
+							An admin publishes drafts.
+						</span>
+					{/if}
 				</div>
 			</form>
 
@@ -370,9 +376,11 @@
 				{/each}
 			</ol>
 
-			<form method="POST" action="?/newVersion" use:enhance class="mt-8">
-				<Button type="submit">Start a new version</Button>
-			</form>
+			{#if data.canEdit}
+				<form method="POST" action="?/newVersion" use:enhance class="mt-8">
+					<Button type="submit">Start a new version</Button>
+				</form>
+			{/if}
 
 			<details class="mt-10">
 				<summary class="cursor-pointer text-sm text-muted-foreground">What gets scored</summary>

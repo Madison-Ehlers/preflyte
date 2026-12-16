@@ -1,5 +1,7 @@
-import { error, fail, redirect } from '@sveltejs/kit';
+import { error, redirect } from '@sveltejs/kit';
+import { permissions, requireRole, requireWorkspace } from '$lib/server/auth/guard';
 import { db } from '$lib/server/db';
+import { formAction } from '$lib/server/forms';
 import {
 	getRubric,
 	getVersion,
@@ -14,15 +16,17 @@ import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params }) => {
 	try {
-		const rubric = await getRubric(db, params.id);
-		const version = await getVersion(db, params.id, Number(params.version));
+		const ws = requireWorkspace().workspaceId;
+		const rubric = await getRubric(db, ws, params.id);
+		const version = await getVersion(db, ws, params.id, Number(params.version));
 		const questions = version.questions as unknown as (QuestionInput & { id: string })[];
 		return {
 			rubric,
 			version,
 			questions,
 			scoringQuestions: toJevQuestions(questions),
-			library: LIBRARY
+			library: LIBRARY,
+			...permissions()
 		};
 	} catch (e) {
 		if (e instanceof RubricError) error(e.status, e.message);
@@ -30,41 +34,26 @@ export const load: PageServerLoad = async ({ params }) => {
 	}
 };
 
-async function save(params: { id: string; version: string }, form: FormData) {
+async function save(ws: string, params: { id: string; version: string }, form: FormData) {
 	const draft = JSON.parse(str(form.get('draft'), '{}')) as Record<string, unknown>;
-	await saveDraft(db, params.id, Number(params.version), draft);
-}
-
-function failWith(e: unknown) {
-	if (e instanceof RubricError) return fail(e.status, { error: e.message, details: e.details });
-	throw e;
+	await saveDraft(db, ws, params.id, Number(params.version), draft);
 }
 
 export const actions: Actions = {
-	save: async ({ params, request }) => {
-		try {
-			await save(params, await request.formData());
-			return { saved: true };
-		} catch (e) {
-			return failWith(e);
-		}
-	},
-	publish: async ({ params, request }) => {
-		try {
-			await save(params, await request.formData());
-			await publishDraft(db, params.id, Number(params.version));
-			return { published: true };
-		} catch (e) {
-			return failWith(e);
-		}
-	},
-	newVersion: async ({ params }) => {
-		let version: number;
-		try {
-			version = (await newDraft(db, params.id)).version;
-		} catch (e) {
-			return failWith(e);
-		}
+	save: formAction(async ({ params, request }) => {
+		const ws = requireRole({ checks: ['edit'] }, 'edit drafts');
+		await save(ws, params, await request.formData());
+		return { saved: true };
+	}),
+	publish: formAction(async ({ params, request }) => {
+		const ws = requireRole({ checks: ['edit', 'publish'] }, 'publish');
+		await save(ws, params, await request.formData());
+		await publishDraft(db, ws, params.id, Number(params.version));
+		return { published: true };
+	}),
+	newVersion: formAction(async ({ params }) => {
+		const ws = requireRole({ checks: ['edit'] }, 'start drafts');
+		const { version } = await newDraft(db, ws, params.id);
 		redirect(303, `/rubrics/${params.id}/v/${version}`);
-	}
+	})
 };

@@ -4,7 +4,7 @@ import type { ChoiceCriteria, QuestionInput, ScoreCriteria } from '$lib/jev-type
 import { toJevQuestions } from '$lib/jev-types';
 import { scoreAnswer, scoreRun, workItem } from './db/schema';
 import type { JevAnswer, JevCaller, JevRequest } from './jev';
-import { defaultWorkspace, versionForScoring, type Db } from './rubrics';
+import { versionForScoring, type Db } from './rubrics';
 
 export type ItemKind = 'epic' | 'milestone' | 'issue' | 'subtask';
 
@@ -93,12 +93,12 @@ export function interpret(
 export async function scoreItem(
 	db: Db,
 	jev: JevCaller,
-	input: { rubricId: string; version?: number; item: WorkItemInput }
+	input: { workspaceId: string; rubricId: string; version?: number; item: WorkItemInput }
 ) {
-	const version = await versionForScoring(db, input.rubricId, input.version);
+	const version = await versionForScoring(db, input.workspaceId, input.rubricId, input.version);
 	const questions = version.questions as ScoringQuestion[];
 	const request = buildJevRequest(input.item, { jevModel: version.jevModel, questions });
-	const ws = await defaultWorkspace(db);
+	const ws = { id: input.workspaceId };
 
 	// Store parents first (farthest first) so each item points at its nearest parent.
 	let parentId: string | null = null;
