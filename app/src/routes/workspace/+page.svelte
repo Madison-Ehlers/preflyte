@@ -97,7 +97,7 @@
 					<Input
 						name="email"
 						type="email"
-						placeholder="Email they use on GitHub"
+						placeholder="Email they sign in with"
 						required
 						aria-label="Email"
 					/>

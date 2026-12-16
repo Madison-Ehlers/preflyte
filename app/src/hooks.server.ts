@@ -91,7 +91,7 @@ const authenticate: Handle = async ({ event, resolve }) => {
 		await fromSession(event);
 	}
 
-	// Better Auth's own routes (/api/auth/*: GitHub callback, sign-out, ...).
+	// Better Auth's own routes (/api/auth/*: Google callback, sign-out, ...).
 	if (!authConfigured && event.url.pathname.startsWith('/api/auth/'))
 		return json({ error: 'Sign-in is not set up on this server.' }, { status: 503 });
 	return svelteKitHandler({ event, resolve, auth, building });

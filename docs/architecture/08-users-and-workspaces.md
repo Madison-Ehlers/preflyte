@@ -1,6 +1,6 @@
 # Users, workspaces and API keys
 
-People sign in with GitHub. Every check set, ticket and score belongs to a **workspace** (a team). A person
+People sign in with Google. Every check set, ticket and score belongs to a **workspace** (a team). A person
 can be in several workspaces and switch between them; API keys belong to one workspace.
 
 Built on [Better Auth](https://better-auth.com) inside the app, with its organization and API key plugins,
@@ -21,7 +21,7 @@ their workspace.
 
 ## How a request is identified (`hooks.server.ts`)
 
-1. `/api/auth/*` goes to Better Auth (GitHub callback, sessions).
+1. `/api/auth/*` goes to Better Auth (Google callback, sessions).
 2. An API key in `Authorization: Bearer` or `X-API-Key` on an `/api` path:
    - a legacy `API_KEYS` key acts on the workspace whose slug is `LEGACY_KEYS_WORKSPACE` (default `default`);
    - a workspace key (`pf_…`) is verified by Better Auth (stored as a hash) and acts on its own workspace.
@@ -45,29 +45,29 @@ not found (`404`). Scored items are stored in the caller's workspace.
 
 Admins invite by email and role on `/workspace`. There is no email service yet, so the page shows a link to
 send by hand (`/invite/<id>`, valid 7 days). The invite only works for someone signed in with that email,
-so invite the email the person uses on GitHub.
+so invite the email the person signs in with.
 
 ## Tables
 
-Better Auth's tables, mapped to ours: `user`, `session` (with `active_workspace_id`), `account` (GitHub
+Better Auth's tables, mapped to ours: `user`, `session` (with `active_workspace_id`), `account` (Google
 link), `verification`, `member` (workspace, user, role), `invitation`, `apikey` (`key` is a hash,
 `reference_id` the workspace). Better Auth's "organization" is our existing `workspace` table, with `logo` and
 `metadata` columns added. Ids are UUIDs.
 
 ## Settings
 
-| Variable                                   |                                                                                                            |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| `BETTER_AUTH_SECRET`                       | Signs sessions. Required outside local dev; `npm run keys:new` makes one. Different per environment.       |
-| `BETTER_AUTH_URL`                          | This deployment's public URL. Without it, the request's host is used if it is localhost or `*.vercel.app`. |
-| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | A GitHub OAuth app per environment, callback `<BETTER_AUTH_URL>/api/auth/callback/github`.                 |
-| `INITIAL_OWNER_EMAILS`                     | Comma-separated; see "First sign-in".                                                                      |
-| `API_KEYS`, `LEGACY_KEYS_WORKSPACE`        | Legacy static keys and the workspace they act on. Remove `API_KEYS` once everyone uses workspace keys.     |
+| Variable                                   |                                                                                                                              |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `BETTER_AUTH_SECRET`                       | Signs sessions. Required outside local dev; `npm run keys:new` makes one. Different per environment.                         |
+| `BETTER_AUTH_URL`                          | This deployment's public URL. Without it, the request's host is used if it is localhost or `*.vercel.app`.                   |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | A Google OAuth client (web application) with redirect URI `<BETTER_AUTH_URL>/api/auth/callback/google` for each environment. |
+| `INITIAL_OWNER_EMAILS`                     | Comma-separated; see "First sign-in".                                                                                        |
+| `API_KEYS`, `LEGACY_KEYS_WORKSPACE`        | Legacy static keys and the workspace they act on. Remove `API_KEYS` once everyone uses workspace keys.                       |
 
-Local development (`npm run dev`) also offers email + password sign-in, since there is no GitHub app on
+Local development (`npm run dev`) also offers email + password sign-in, since there is no Google client on
 localhost. It is off in every build.
 
 ## Not yet
 
-- Invite emails, SSO / Google sign-in, per-key permissions or rate limits, billing per workspace.
+- Invite emails, more sign-in providers (GitHub, Microsoft) or SSO, per-key permissions or rate limits, billing per workspace.
 - Tracker credentials per workspace (for the GitHub Issues connector).

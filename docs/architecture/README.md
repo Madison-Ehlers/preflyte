@@ -13,7 +13,7 @@ AI agent or a person starts on it.
 | [05-jev.md](05-jev.md)                                   | How we use JEV, the decision API that does the scoring                               |
 | [06-decisions.md](06-decisions.md)                       | Decisions made so far, guesses to confirm, and open questions                        |
 | [07-api-access.md](07-api-access.md)                     | Static API keys protecting the deployed app (v0, being replaced)                     |
-| [08-users-and-workspaces.md](08-users-and-workspaces.md) | GitHub sign-in, workspaces, roles, invites and workspace API keys                    |
+| [08-users-and-workspaces.md](08-users-and-workspaces.md) | Google sign-in, workspaces, roles, invites and workspace API keys                    |
 
 ## One-minute overview
 

@@ -24,15 +24,16 @@ export const variables = defineEnvVars({
 	},
 	BETTER_AUTH_URL: {
 		description:
-			'Public URL of this deployment, e.g. https://preflyte.vercel.app. GitHub sends people back here after sign-in. Defaults to the URL of the request.',
+			'Public URL of this deployment, e.g. https://preflyte.vercel.app. Google sends people back here after sign-in. Defaults to the URL of the request.',
 		schema: optional()
 	},
-	GITHUB_CLIENT_ID: {
-		description: 'Client ID of the GitHub OAuth app used for "Sign in with GitHub".',
+	GOOGLE_CLIENT_ID: {
+		description:
+			'Client ID of the Google OAuth client (web application) used for "Continue with Google".',
 		schema: optional()
 	},
-	GITHUB_CLIENT_SECRET: {
-		description: 'Client secret of that GitHub OAuth app.',
+	GOOGLE_CLIENT_SECRET: {
+		description: 'Client secret of that Google OAuth client.',
 		schema: optional()
 	},
 	INITIAL_OWNER_EMAILS: {

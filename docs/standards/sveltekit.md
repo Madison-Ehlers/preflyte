@@ -22,7 +22,7 @@ SvelteKit 3 on Node 22; `adapter-vercel` on Vercel, `adapter-node` elsewhere. Se
    right status; anything else is rethrown so it's logged as a 500.
 6. Throw `redirect()` / `error()` from `@sveltejs/kit`; never catch them by accident. `formAction()` rethrows
    them untouched.
-7. External redirects must be allow-listed: `redirect(303, url, { external: ['https://github.com'] })`.
+7. External redirects must be allow-listed: `redirect(303, url, { external: ['https://accounts.google.com'] })`.
    Redirect targets from user input go through `safeRedirectPath()` (same-site paths only).
 
 ## Load functions

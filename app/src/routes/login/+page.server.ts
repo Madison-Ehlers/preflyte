@@ -1,5 +1,5 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { auth, authConfigured, githubEnabled, passwordEnabled } from '$lib/server/auth';
+import { auth, authConfigured, googleEnabled, passwordEnabled } from '$lib/server/auth';
 import { formAction } from '$lib/server/forms';
 import { safeRedirectPath } from '$lib/server/http';
 import { str } from '$lib/jev-types';
@@ -10,25 +10,25 @@ export const load: PageServerLoad = ({ locals, url }) => {
 	if (locals.user) redirect(303, next);
 	return {
 		next,
-		configured: authConfigured && (githubEnabled || passwordEnabled),
-		github: githubEnabled,
+		configured: authConfigured && (googleEnabled || passwordEnabled),
+		google: googleEnabled,
 		password: passwordEnabled
 	};
 };
 
 export const actions: Actions = {
-	github: formAction(async ({ request }) => {
+	google: formAction(async ({ request }) => {
 		const next = safeRedirectPath((await request.formData()).get('next'));
-		if (!githubEnabled) return fail(503, { error: 'GitHub sign-in is not set up on this server.' });
+		if (!googleEnabled) return fail(503, { error: 'Google sign-in is not set up on this server.' });
 		const { url } = await auth.api.signInSocial({
-			body: { provider: 'github', callbackURL: next, errorCallbackURL: '/login' },
+			body: { provider: 'google', callbackURL: next, errorCallbackURL: '/login' },
 			headers: request.headers
 		});
-		if (!url) return fail(500, { error: 'GitHub didn’t give a sign-in address.' });
-		redirect(303, url, { external: ['https://github.com'] });
+		if (!url) return fail(500, { error: 'Google didn’t give a sign-in address.' });
+		redirect(303, url, { external: ['https://accounts.google.com'] });
 	}),
 
-	/** Local development only: there is no GitHub app on localhost. */
+	/** Local development only: there is no Google client on localhost. */
 	password: formAction(async ({ request }) => {
 		if (!passwordEnabled) return fail(404, { error: 'Not available.' });
 		const form = await request.formData();

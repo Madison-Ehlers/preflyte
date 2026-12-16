@@ -11,8 +11,8 @@ import { building, dev } from '$app/env';
 import {
 	BETTER_AUTH_SECRET,
 	BETTER_AUTH_URL,
-	GITHUB_CLIENT_ID,
-	GITHUB_CLIENT_SECRET
+	GOOGLE_CLIENT_ID,
+	GOOGLE_CLIENT_SECRET
 } from '$app/env/private';
 import { db } from '$lib/server/db';
 import * as schema from '$lib/server/db/schema';
@@ -26,8 +26,8 @@ const DEV_SECRET = 'preflyte-dev-only-secret-do-not-use-in-production';
 if (!BETTER_AUTH_SECRET && !dev && !building)
 	console.warn('[auth] BETTER_AUTH_SECRET is not set: sign-in is disabled until it is.');
 
-export const githubEnabled = Boolean(GITHUB_CLIENT_ID && GITHUB_CLIENT_SECRET);
-/** Email + password is only for local development and tests, where there is no GitHub app. */
+export const googleEnabled = Boolean(GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET);
+/** Email + password is only for local development and tests, where there is no Google client. */
 export const passwordEnabled = dev;
 export const authConfigured = Boolean(BETTER_AUTH_SECRET) || dev;
 
@@ -41,11 +41,13 @@ export const auth = betterAuth({
 	secret: BETTER_AUTH_SECRET || DEV_SECRET,
 	database: drizzleAdapter(db, { provider: 'pg', schema }),
 	advanced: { database: { generateId: 'uuid' } },
-	socialProviders: githubEnabled
+	socialProviders: googleEnabled
 		? {
-				github: {
-					clientId: GITHUB_CLIENT_ID!,
-					clientSecret: GITHUB_CLIENT_SECRET!
+				google: {
+					clientId: GOOGLE_CLIENT_ID!,
+					clientSecret: GOOGLE_CLIENT_SECRET!,
+					// Let people with several Google accounts pick the work one.
+					prompt: 'select_account'
 				}
 			}
 		: {},

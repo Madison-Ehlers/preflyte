@@ -91,7 +91,7 @@ npm run test:db # everything, incl. Postgres tests, against a separate preflyte_
 
 ## Sign-in, workspaces and API keys
 
-People sign in with GitHub and work in **workspaces** (teams) as owner, admin or member. Check sets, tickets
+People sign in with Google and work in **workspaces** (teams) as owner, admin or member. Check sets, tickets
 and scores belong to a workspace. Details: [08-users-and-workspaces.md](../docs/architecture/08-users-and-workspaces.md).
 
 - **Workspace page** (`/workspace`, the avatar in the header): people and roles, invites (copy the link and
@@ -156,13 +156,15 @@ key, `403` your role can't do that, `404` unknown version or another workspace's
 ## Deploy
 
 The app is one Node server plus Postgres. Whatever the host, it needs these secrets: `DATABASE_URL`,
-`BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `INITIAL_OWNER_EMAILS`,
+`BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `INITIAL_OWNER_EMAILS`,
 `JEV_API_KEY` (plus `JEV_BASE_URL`/`JEV_PATH`/`JEV_MODEL` if not the defaults, and `API_KEYS` while legacy keys
 are still in use).
 
-**GitHub sign-in** needs a GitHub OAuth app per URL (GitHub → Settings → Developer settings → OAuth Apps → New):
-homepage `<url>`, callback `<url>/api/auth/callback/github`. Put its client ID and a generated client secret in
-`GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`, and `<url>` in `BETTER_AUTH_URL`.
+**Google sign-in** needs an OAuth client in Google Cloud Console (APIs & Services → Credentials → Create
+credentials → OAuth client ID → Web application). Add each URL's redirect URI, `<url>/api/auth/callback/google`
+(one client can hold the dev and production URIs). Put the client ID and secret in `GOOGLE_CLIENT_ID` /
+`GOOGLE_CLIENT_SECRET`, and `<url>` in `BETTER_AUTH_URL`. Set the consent screen to External so people outside
+your Google Workspace can sign in.
 
 1. **Database:** any Postgres 15+ reachable from the host (Neon, Supabase, RDS, a container…). Create the
    tables once from your machine: `DATABASE_URL=<url> npm run db:push -- --force`. Run it again after a schema
