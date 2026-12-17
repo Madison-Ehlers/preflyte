@@ -1,7 +1,12 @@
 import { json } from '@sveltejs/kit';
 import { JEV_API_KEY, JEV_MODEL } from '$app/env/private';
 import { PASS_SCORE } from '$lib/preflight';
-import { buildCheckRequest, parseCheckBody, readCheckResponse } from '$lib/server/check';
+import {
+	buildCheckRequest,
+	checkQuestions,
+	parseCheckBody,
+	readCheckResponse
+} from '$lib/server/check';
 import { JevError } from '$lib/server/jev';
 import { jev } from '$lib/server/jev-client';
 import { allow } from '$lib/server/rate-limit';
@@ -21,9 +26,9 @@ export const POST: RequestHandler = async ({ request, getClientAddress }) => {
 	if (typeof parsed === 'string') return json({ error: parsed }, { status: 400 });
 
 	try {
-		const req = buildCheckRequest(parsed.text, parsed.checks, JEV_MODEL ?? 'jev-1.14.0');
-		const res = await jev(req);
-		return json(readCheckResponse(parsed.text, parsed.checks, res, PASS_SCORE));
+		const checks = checkQuestions(parsed.checks);
+		const res = await jev(buildCheckRequest(parsed.text, checks, JEV_MODEL ?? 'jev-1.14.0'));
+		return json(readCheckResponse(parsed.text, checks, res, PASS_SCORE));
 	} catch (e) {
 		if (e instanceof JevError) return json({ error: e.message }, { status: 502 });
 		throw e;
