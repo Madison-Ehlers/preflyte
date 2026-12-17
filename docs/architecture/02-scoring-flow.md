@@ -81,3 +81,17 @@ Each question has a `type`, a `weight`, a `threshold` and `required`:
 
 Every stored answer keeps the raw JEV answer, the normalized value, the confidence, and the id of the question
 row it answers, so a score can always be traced back to the exact wording that produced it.
+
+## Trying checks live (no storage)
+
+The home page and the signed-in checks page share one try-it panel (`app/src/lib/components/try/`): type a
+prompt and it is scored as you type, with a card per check, the lines each answer rests on, and "Consider it
+done 👍" when it passes. Both go through `app/src/lib/server/check.ts`, which adds a "which line answers it"
+question per check and reads answers with the same `interpret()` as above. Nothing is stored.
+
+| Page                | Checks                                              | Endpoint                                                   |
+| ------------------- | --------------------------------------------------- | ---------------------------------------------------------- |
+| Home (`/`)          | The visitor's own, sent with the text               | `POST /api/check` (public, rate limited)                   |
+| Checks (`/rubrics`) | A workspace check set (`?set=`), read on the server | `POST /rubrics/:id/v/:version/try` (signed in, drafts too) |
+
+To score a ticket and keep the result, use `POST /api/score`.

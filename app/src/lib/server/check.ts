@@ -1,7 +1,9 @@
-// Score free text against the user's own checks with JEV. Used by the home page via POST /api/check.
+// Score free text against a set of checks with JEV, without storing anything. Used by the home page (the
+// visitor's own checks, POST /api/check) and by the signed-in checks page (a workspace check set, POST
+// /rubrics/[id]/v/[version]/try).
 //
 // Each check becomes two JEV questions:
-// - `cN`: the check itself, a yes/no (noul) question. Its probability is the check's answer.
+// - `cN`: the check itself (yes/no on the home page; any question type in a workspace check set).
 // - `cN_where`: a choice question whose options are the lines of the text ("which line best answers it?").
 //   Its probabilities say which lines the answer rests on, so the page can highlight them.
 // Answers are scored with the same `interpret` as /api/score: weights, thresholds, required, pass score.
@@ -29,10 +31,14 @@ export function textLines(text: string) {
 	return lines.slice(0, LIMITS.lines);
 }
 
-function questions(checks: CheckDef[]) {
-	return checks.map((c, i): QuestionInput & { id: string } => ({
+/** A question to try: a stored question, or one of the visitor's checks. Its `id` comes back in the result. */
+export type TryQuestion = QuestionInput & { id: string };
+
+/** The visitor's checks as yes/no questions. */
+export function checkQuestions(checks: CheckDef[]): TryQuestion[] {
+	return checks.map((c) => ({
 		id: c.id,
-		key: `c${i}`,
+		key: c.id,
 		type: 'noul',
 		instructions: c.question,
 		criteria: null,
@@ -42,15 +48,18 @@ function questions(checks: CheckDef[]) {
 	}));
 }
 
-export function buildCheckRequest(text: string, checks: CheckDef[], model: string): JevRequest {
+// Keys sent to JEV are always c0, c1, …, so a stored key can never collide with a `_where` question.
+const rekey = (qs: TryQuestion[]) => qs.map((q, i) => ({ ...q, key: `c${i}` }));
+
+export function buildCheckRequest(text: string, checks: TryQuestion[], model: string): JevRequest {
 	const lines = textLines(text);
 	const options: Record<string, string | null> = { none: 'No line answers it' };
 	lines.forEach((l, i) => (options[`l${i}`] = l.text.slice(0, 200)));
-	const qs = toJevQuestions(questions(checks));
+	const qs = toJevQuestions(rekey(checks));
 	checks.forEach((c, i) => {
 		qs[`c${i}_where`] = {
 			type: 'choice',
-			instructions: `Which line of the item does the most to answer this question: "${c.question}"`,
+			instructions: `Which line of the item does the most to answer this question: "${c.instructions}"`,
 			criteria: options
 		};
 	});
@@ -59,12 +68,12 @@ export function buildCheckRequest(text: string, checks: CheckDef[], model: strin
 
 export function readCheckResponse(
 	text: string,
-	checks: CheckDef[],
+	checks: TryQuestion[],
 	response: JevResponse,
 	passScore: number
 ) {
 	const lines = textLines(text);
-	const qs = questions(checks);
+	const qs = rekey(checks);
 	const outcome = interpret(qs, response.answers, passScore);
 	return {
 		score: outcome.score,
@@ -94,13 +103,22 @@ export function readCheckResponse(
 
 export type CheckResult = ReturnType<typeof readCheckResponse>;
 
-/** Coerce an untrusted body into checks, within the limits. Returns an error message instead when it can't. */
-export function parseCheckBody(body: unknown): { text: string; checks: CheckDef[] } | string {
+/** The text to check from an untrusted body, within the limits. Returns an error message instead when it can't. */
+export function parseTryText(body: unknown): { text: string } | string {
 	if (!body || typeof body !== 'object') return 'Send a JSON object body.';
 	const b = body as Record<string, unknown>;
 	const text = typeof b.text === 'string' ? b.text : '';
 	if (!text.trim()) return 'Send some text to check.';
 	if (text.length > LIMITS.text) return `Keep the text under ${LIMITS.text} characters.`;
+	return { text };
+}
+
+/** Coerce an untrusted body into text and checks, within the limits. Returns an error message instead when it can't. */
+export function parseCheckBody(body: unknown): { text: string; checks: CheckDef[] } | string {
+	const parsed = parseTryText(body);
+	if (typeof parsed === 'string') return parsed;
+	const { text } = parsed;
+	const b = body as Record<string, unknown>;
 	if (!Array.isArray(b.checks) || !b.checks.length) return 'Send at least one check.';
 	if (b.checks.length > LIMITS.checks) return `Send at most ${LIMITS.checks} checks.`;
 	const checks: CheckDef[] = [];
