@@ -14,8 +14,8 @@ export async function handle<T>(fn: () => Promise<T>, status = 200) {
 	}
 }
 
-/** Responses don't expose which scoring model a version is pinned to; it stays in the database. */
-function stripModel<T>(data: T): T {
+/** Responses and page data don't expose which scoring model a version is pinned to; it stays in the database. */
+export function stripModel<T>(data: T): T {
 	return JSON.parse(
 		JSON.stringify(data, (k, v: unknown) => (k === 'jevModel' ? undefined : v))
 	) as T;

@@ -164,6 +164,7 @@ export async function newDraft(db: Db, ws: string, rubricId: string) {
 	});
 }
 
+/** A draft from untrusted input. Without `jevModel` (the editor never sends it) the draft keeps its model. */
 export function coerceDraft(raw: Record<string, unknown>, fallbackModel: string): DraftInput {
 	return {
 		passScore: Number(raw.passScore ?? 70),

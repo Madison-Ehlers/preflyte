@@ -3,6 +3,6 @@ import { createJevClient } from './jev';
 
 export const jev = createJevClient({
 	apiKey: JEV_API_KEY,
-	baseUrl: JEV_BASE_URL ?? 'https://api.typesafe.ai/v1',
+	baseUrl: JEV_BASE_URL,
 	path: JEV_PATH
 });

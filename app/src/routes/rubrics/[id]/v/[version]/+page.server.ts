@@ -2,6 +2,7 @@ import { error, redirect } from '@sveltejs/kit';
 import { permissions, requireRole, requireWorkspace } from '$lib/server/auth/guard';
 import { db } from '$lib/server/db';
 import { formAction } from '$lib/server/forms';
+import { stripModel, versionParam } from '$lib/server/http';
 import {
 	getRubric,
 	getVersion,
@@ -10,7 +11,6 @@ import {
 	RubricError,
 	saveDraft
 } from '$lib/server/rubrics';
-import { LIBRARY } from '$lib/library';
 import { str, toJevQuestions, type QuestionInput } from '$lib/jev-types';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -18,16 +18,15 @@ export const load: PageServerLoad = async ({ params }) => {
 	try {
 		const ws = requireWorkspace().workspaceId;
 		const rubric = await getRubric(db, ws, params.id);
-		const version = await getVersion(db, ws, params.id, Number(params.version));
+		const version = await getVersion(db, ws, params.id, versionParam(params.version));
 		const questions = version.questions as unknown as (QuestionInput & { id: string })[];
-		return {
+		return stripModel({
 			rubric,
 			version,
 			questions,
 			scoringQuestions: toJevQuestions(questions),
-			library: LIBRARY,
 			...permissions()
-		};
+		});
 	} catch (e) {
 		if (e instanceof RubricError) error(e.status, e.message);
 		throw e;
@@ -36,7 +35,7 @@ export const load: PageServerLoad = async ({ params }) => {
 
 async function save(ws: string, params: { id: string; version: string }, form: FormData) {
 	const draft = JSON.parse(str(form.get('draft'), '{}')) as Record<string, unknown>;
-	await saveDraft(db, ws, params.id, Number(params.version), draft);
+	await saveDraft(db, ws, params.id, versionParam(params.version), draft);
 }
 
 export const actions: Actions = {
@@ -48,7 +47,7 @@ export const actions: Actions = {
 	publish: formAction(async ({ params, request }) => {
 		const ws = requireRole({ checks: ['edit', 'publish'] }, 'publish');
 		await save(ws, params, await request.formData());
-		await publishDraft(db, ws, params.id, Number(params.version));
+		await publishDraft(db, ws, params.id, versionParam(params.version));
 		return { published: true };
 	}),
 	newVersion: formAction(async ({ params }) => {

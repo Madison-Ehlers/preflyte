@@ -1,6 +1,6 @@
 import { JEV_API_KEY, JEV_MODEL } from '$app/env/private';
 import { db } from '$lib/server/db';
-import { seedDemoRubric } from '$lib/server/demo';
+import { seedDemoRubric } from '$lib/server/starter';
 import { handle, parseVersion } from '$lib/server/http';
 import { requireWorkspace } from '$lib/server/auth/guard';
 import { jev } from '$lib/server/jev-client';
@@ -49,8 +49,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		const ws = requireWorkspace().workspaceId;
 		const version = parseVersion(body.version);
 		const dryRun = body.dryRun === true;
-		const rubricId =
-			str(body.rubricId) || (await seedDemoRubric(db, ws, JEV_MODEL ?? 'jev-1.14.0'));
+		const rubricId = str(body.rubricId) || (await seedDemoRubric(db, ws, JEV_MODEL));
 
 		const rawItems = Array.isArray(body.items) ? (body.items as Raw[]) : body.title ? [body] : [];
 		if (!rawItems.length) throw new RubricError('Send a ticket (title, body) or items: [...].');

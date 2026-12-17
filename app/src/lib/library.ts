@@ -173,4 +173,12 @@ export const LIBRARY: LibraryQuestion[] = [
 	}
 ];
 
-export const THEMES = [...new Set(LIBRARY.map((q) => q.theme))];
+/** A library question as a check set question, remembering where it came from. */
+export function fromLibrary({
+	id,
+	theme: _theme,
+	title: _title,
+	...q
+}: LibraryQuestion): QuestionInput {
+	return { ...q, criteria: q.criteria ?? null, libraryId: id };
+}

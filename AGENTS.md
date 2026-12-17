@@ -15,6 +15,13 @@ The standards in `docs/standards/` are the rules for code in this repo. Read the
 - `docs/standards/auth.md`: hooks authenticate, guards authorize every load/action/endpoint, permissions
   from `src/lib/roles.ts`, workspace isolation.
 
+## Keep it small (ponytail)
+
+Write code the [ponytail](https://github.com/DietrichGebert/ponytail) way: the smallest change that fully
+solves the task, reuse before you add, no code "for later". The skills are in `.claude/skills/` (MIT, v5.4.0):
+`ponytail` for every coding task, `ponytail-review` before a PR, `ponytail-audit` for a whole-repo pass,
+`ponytail-debt` to list `shortcut:` comments. Where ponytail and `docs/standards/` disagree, the standards win.
+
 ## Commands (run in `app/`)
 
 ```bash

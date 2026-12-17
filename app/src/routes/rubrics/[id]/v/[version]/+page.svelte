@@ -14,7 +14,7 @@
 		QuestionType,
 		ScoreCriteria
 	} from '$lib/jev-types';
-	import type { LibraryQuestion } from '$lib/library';
+	import { fromLibrary, LIBRARY, type LibraryQuestion } from '$lib/library';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -71,25 +71,22 @@
 	let questions = $state<EditQuestion[]>([]);
 	let passScore = $state(70);
 	let changelog = $state('');
-	let jevModel = $state('');
 	$effect.pre(() => {
 		questions = data.questions.map(toEdit);
 		passScore = data.version.passScore;
 		changelog = data.version.changelog;
-		jevModel = data.version.jevModel;
 	});
 
 	const draftJson = $derived(
-		JSON.stringify({ passScore, changelog, jevModel, questions: questions.map(fromEdit) })
+		JSON.stringify({ passScore, changelog, questions: questions.map(fromEdit) })
 	);
 	const usedLibrary = $derived(new Set(questions.map((q) => q.libraryId).filter(Boolean)));
-	const themes = $derived([...new Set(data.library.map((l) => l.theme))]);
+	const themes = [...new Set(LIBRARY.map((l) => l.theme))];
 
 	function addFromLibrary(l: LibraryQuestion) {
-		const { id, theme: _t, title: _ti, ...q } = l;
-		let key = q.key;
-		for (let i = 2; questions.some((x) => x.key === key); i++) key = `${q.key}_${i}`;
-		questions.push(toEdit({ ...q, criteria: q.criteria ?? null, key, libraryId: id }));
+		let key = l.key;
+		for (let i = 2; questions.some((x) => x.key === key); i++) key = `${l.key}_${i}`;
+		questions.push(toEdit({ ...fromLibrary(l), key }));
 	}
 
 	function addBlank() {
@@ -334,7 +331,7 @@
 						{theme}
 					</p>
 					<ul class="mt-2 divide-y border-y">
-						{#each data.library.filter((l) => l.theme === theme) as l (l.id)}
+						{#each LIBRARY.filter((l) => l.theme === theme) as l (l.id)}
 							<li class="flex items-start justify-between gap-4 py-3">
 								<div>
 									<p class="text-sm font-medium">{l.title}</p>
