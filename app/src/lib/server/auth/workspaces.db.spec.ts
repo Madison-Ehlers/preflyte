@@ -3,6 +3,8 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import * as schema from '../db/schema';
+import { listRubrics, versionForScoring } from '../rubrics';
+import { STARTER_CHECK_NAME, seedStarterCheck } from '../starter';
 import {
 	activeWorkspaceFor,
 	parseEmails,
@@ -67,5 +69,36 @@ describe.skipIf(!url)('new people and workspaces (Postgres)', () => {
 		const wsA = await setUpNewUser(db, a, new Set());
 		await setUpNewUser(db, b, new Set());
 		expect(await roleIn(db, b.id, wsA.id)).toBeNull();
+	});
+
+	it('gives a new person one published check, with the done, bounded and verifiable questions', async () => {
+		const u = await newUser('Sam Lee', 'sam@example.com');
+		const ws = await setUpNewUser(db, u, new Set());
+		const checks = await listRubrics(db, ws.id);
+		expect(checks).toHaveLength(1);
+		expect(checks[0].name).toBe(STARTER_CHECK_NAME);
+		expect(checks[0].published?.version).toBe(1);
+		expect(checks[0].draft).toBeNull();
+		const v = await versionForScoring(db, ws.id, checks[0].id);
+		expect(v.questions.map((q) => q.key)).toEqual(['done', 'bounded', 'verify']);
+		expect(v.passScore).toBe(70);
+	});
+
+	it('never adds a second starter check to a workspace', async () => {
+		const u = await newUser('Sam Lee', 'sam@example.com');
+		const ws = await setUpNewUser(db, u, new Set());
+		const first = (await listRubrics(db, ws.id))[0].id;
+		expect(await seedStarterCheck(db, ws.id, 'jev-1.14.0')).toBe(first);
+		expect(await listRubrics(db, ws.id)).toHaveLength(1);
+	});
+
+	it('leaves the shared workspace an initial owner joins as it was', async () => {
+		const u = await newUser('Madison', 'madison@example.com');
+		await setUpNewUser(db, u, new Set(['madison@example.com']));
+		const all = await workspacesOf(db, u.id);
+		const legacy = all.find((w) => w.slug === 'default')!;
+		const own = all.find((w) => w.slug !== 'default')!;
+		expect(await listRubrics(db, legacy.id)).toHaveLength(0);
+		expect(await listRubrics(db, own.id)).toHaveLength(1);
 	});
 });
