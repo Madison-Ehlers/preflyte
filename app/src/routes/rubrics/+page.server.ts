@@ -3,6 +3,7 @@ import { JEV_MODEL } from '$app/env/private';
 import { permissions, requireRole, requireWorkspace } from '$lib/server/auth/guard';
 import { db } from '$lib/server/db';
 import { formAction } from '$lib/server/forms';
+import { stripModel } from '$lib/server/http';
 import { createRubric, getVersion, listRubrics } from '$lib/server/rubrics';
 import { str } from '$lib/jev-types';
 import { fromQuestions } from '$lib/preflight';
@@ -18,7 +19,7 @@ export const load: PageServerLoad = async ({ url }) => {
 		rubrics[0];
 	const v = chosen && (chosen.published ?? chosen.draft);
 	const version = v && (await getVersion(db, ws, chosen.id, v.version));
-	return {
+	return stripModel({
 		rubrics,
 		trying: version
 			? {
@@ -31,7 +32,7 @@ export const load: PageServerLoad = async ({ url }) => {
 				}
 			: null,
 		...permissions()
-	};
+	});
 };
 
 export const actions: Actions = {
@@ -40,7 +41,7 @@ export const actions: Actions = {
 		const form = await request.formData();
 		const { id } = await createRubric(db, ws, {
 			name: str(form.get('name')),
-			jevModel: JEV_MODEL ?? 'jev-1.14.0'
+			jevModel: JEV_MODEL
 		});
 		redirect(303, `/rubrics/${id}/v/1`);
 	})

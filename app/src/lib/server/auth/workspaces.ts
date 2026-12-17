@@ -50,7 +50,7 @@ export async function legacyKeysWorkspace(
 export async function setUpNewUser(
 	db: Db,
 	user: { id: string; name: string; email: string },
-	jevModel = JEV_MODEL ?? 'jev-1.14.0'
+	jevModel = JEV_MODEL
 ) {
 	const first = user.name.trim().split(/\s+/)[0] || user.email.split('@')[0];
 	const name = `${first}’s workspace`;

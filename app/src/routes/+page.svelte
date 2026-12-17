@@ -119,15 +119,6 @@
 </TryChecks>
 
 <style>
-	.chip {
-		border-radius: 999px;
-		border: 1px solid var(--border);
-		padding: 0.125rem 0.625rem;
-	}
-	.chip:hover {
-		color: var(--foreground);
-		border-color: color-mix(in oklch, var(--foreground) 30%, transparent);
-	}
 	.pop-in {
 		animation: rise 200ms ease-out;
 	}

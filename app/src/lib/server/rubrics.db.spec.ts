@@ -15,7 +15,7 @@ import {
 	saveDraft,
 	versionForScoring
 } from './rubrics';
-import { seedDemoRubric } from './demo';
+import { seedDemoRubric } from './starter';
 import { scoreItem } from './scoring';
 
 const url = process.env.TEST_DATABASE_URL;
