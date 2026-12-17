@@ -198,8 +198,8 @@
 	{/if}
 
 	<section>
-		<h2 class="text-sm font-medium text-muted-foreground">Your workspaces</h2>
 		{#if others.length}
+			<h2 class="text-sm font-medium text-muted-foreground">Your other workspaces</h2>
 			<ul class="mt-3 divide-y border-y">
 				{#each others as w (w.id)}
 					<li class="flex items-center gap-3 py-2 text-sm">
@@ -214,7 +214,8 @@
 				{/each}
 			</ul>
 		{/if}
-		<form method="POST" action="?/create" use:enhance class="mt-4 flex gap-2">
+		<h2 class="mt-6 text-sm font-medium text-muted-foreground first:mt-0">New workspace</h2>
+		<form method="POST" action="?/create" use:enhance class="mt-3 flex gap-2">
 			<Input
 				name="name"
 				placeholder="New workspace name"

@@ -11,13 +11,13 @@ import { eq } from 'drizzle-orm';
 import { API_KEY_PREFIX, auth, authConfigured } from '$lib/server/auth';
 import { accessFor, isApiRoute } from '$lib/server/auth/routes';
 import { keyFromHeaders, matchKey, parseApiKeys } from '$lib/server/auth/static-keys';
-import { activeWorkspaceFor, legacyWorkspace, roleIn } from '$lib/server/auth/workspaces';
+import { activeWorkspaceFor, legacyKeysWorkspace, roleIn } from '$lib/server/auth/workspaces';
 import { db } from '$lib/server/db';
 import { session as sessionTable } from '$lib/server/db/schema';
 
 // Same for every request, so safe to keep at module level (docs/standards/sveltekit.md).
 const legacyKeys = parseApiKeys(API_KEYS);
-let legacyWorkspaceId: string | undefined;
+let legacyWorkspaceId: string | null = null;
 
 const unauthorized = (message: string) =>
 	json(
@@ -25,11 +25,16 @@ const unauthorized = (message: string) =>
 		{ status: 401, headers: { 'www-authenticate': 'Bearer realm="Preflyte"' } }
 	);
 
-/** An API key in the headers: a workspace key made in the app, or a legacy API_KEYS key. */
+/**
+ * An API key in the headers: a workspace key made in the app, or a legacy API_KEYS key.
+ * Returns an error message when the key is known but can't be used yet.
+ */
 async function fromApiKey(locals: App.Locals, key: string, headers: Headers) {
 	const legacyName = matchKey(legacyKeys, key);
 	if (legacyName) {
-		legacyWorkspaceId ??= (await legacyWorkspace(db)).id;
+		legacyWorkspaceId ??= await legacyKeysWorkspace(db);
+		if (!legacyWorkspaceId)
+			return 'This key has no workspace yet: someone in INITIAL_OWNER_EMAILS must sign in first.';
 		Object.assign(locals, {
 			workspaceId: legacyWorkspaceId,
 			apiKeyName: legacyName,
@@ -83,10 +88,10 @@ const authenticate: Handle = async ({ event, resolve }) => {
 	const key = api ? keyFromHeaders(event.request.headers) : null;
 
 	if (key) {
-		await fromApiKey(event.locals, key, event.request.headers);
+		const problem = await fromApiKey(event.locals, key, event.request.headers);
 		// A wrong key never falls back to a cookie session.
 		if (!event.locals.via && accessFor(event.route.id) !== 'public')
-			return unauthorized('Invalid or revoked API key.');
+			return unauthorized(problem ?? 'Invalid or revoked API key.');
 	} else if (authConfigured) {
 		await fromSession(event);
 	}
