@@ -37,7 +37,9 @@ not found (`404`). Scored items are stored in the caller's workspace.
 
 ## First sign-in
 
-- Everyone gets a workspace of their own, as owner.
+- Everyone gets a workspace of their own, as owner. It starts with one published check, "Starter check", holding
+  the front page's three starter questions (done, bounded, verifiable); see `app/src/lib/server/starter.ts`.
+  Workspaces a person joins later are not touched.
 - People whose email is in `INITIAL_OWNER_EMAILS` also become owners of the legacy workspace (slug `default`),
   which holds every check set made before sign-in existed, and open there.
 

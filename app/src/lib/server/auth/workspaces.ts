@@ -3,9 +3,10 @@
 
 import { randomBytes } from 'node:crypto';
 import { and, asc, desc, eq } from 'drizzle-orm';
-import { INITIAL_OWNER_EMAILS, LEGACY_KEYS_WORKSPACE } from '$app/env/private';
+import { INITIAL_OWNER_EMAILS, JEV_MODEL, LEGACY_KEYS_WORKSPACE } from '$app/env/private';
 import { member, workspace } from '$lib/server/db/schema';
 import type { Db } from '$lib/server/rubrics';
+import { seedStarterCheck } from '$lib/server/starter';
 
 export function slugify(name: string) {
 	const base = name
@@ -41,12 +42,14 @@ export async function legacyWorkspace(db: Db) {
 
 /**
  * Everyone gets a workspace of their own on first sign-in. People listed in INITIAL_OWNER_EMAILS also become
- * owners of the legacy workspace, so the checks made before sign-in stay theirs.
+ * owners of the legacy workspace, so the checks made before sign-in stay theirs. The new workspace starts
+ * with one check (the starter questions); workspaces they join are left as they are.
  */
 export async function setUpNewUser(
 	db: Db,
 	user: { id: string; name: string; email: string },
-	ownerEmails = parseEmails(INITIAL_OWNER_EMAILS)
+	ownerEmails = parseEmails(INITIAL_OWNER_EMAILS),
+	jevModel = JEV_MODEL ?? 'jev-1.14.0'
 ) {
 	if (ownerEmails.has(user.email.toLowerCase())) {
 		const legacy = await legacyWorkspace(db);
@@ -62,6 +65,7 @@ export async function setUpNewUser(
 		.values({ name, slug: slugify(first) })
 		.returning();
 	await db.insert(member).values({ organizationId: ws.id, userId: user.id, role: 'owner' });
+	await seedStarterCheck(db, ws.id, jevModel);
 	return ws;
 }
 
