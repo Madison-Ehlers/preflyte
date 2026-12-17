@@ -10,12 +10,8 @@ export const variables = defineEnvVars({
 	},
 	API_KEYS: {
 		description:
-			'Legacy static API keys, comma separated, each as name:key. They act on the workspace named by LEGACY_KEYS_WORKSPACE. Being replaced by workspace API keys made in the app; leave empty once those are in use.',
+			'Legacy static API keys, comma separated, each as name:key. They act on the workspace of the first INITIAL_OWNER_EMAILS person to sign in. Being replaced by workspace API keys made in the app; leave empty once those are in use.',
 		schema: optional()
-	},
-	LEGACY_KEYS_WORKSPACE: {
-		description: 'Slug of the workspace that the legacy API_KEYS act on.',
-		schema: optional('default')
 	},
 	BETTER_AUTH_SECRET: {
 		description:
@@ -38,7 +34,7 @@ export const variables = defineEnvVars({
 	},
 	INITIAL_OWNER_EMAILS: {
 		description:
-			'Comma-separated emails. When someone with one of these emails first signs in, they become an owner of the LEGACY_KEYS_WORKSPACE workspace, which holds the checks made before sign-in existed.',
+			'Comma-separated emails. The legacy API_KEYS act on the oldest workspace owned by one of these people (usually their own, made at first sign-in).',
 		schema: optional()
 	},
 	JEV_API_KEY: {

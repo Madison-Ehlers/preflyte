@@ -23,7 +23,8 @@ their workspace.
 
 1. `/api/auth/*` goes to Better Auth (Google callback, sessions).
 2. An API key in `Authorization: Bearer` or `X-API-Key` on an `/api` path:
-   - a legacy `API_KEYS` key acts on the workspace whose slug is `LEGACY_KEYS_WORKSPACE` (default `default`);
+   - a legacy `API_KEYS` key acts on the oldest workspace owned by someone in `INITIAL_OWNER_EMAILS` (their own,
+     made at first sign-in); until one of them has signed in, it gets `401` saying so;
    - a workspace key (`pf_…`) is verified by Better Auth (stored as a hash) and acts on its own workspace.
    - A wrong key is `401`, never a fallback to a cookie session.
 3. Otherwise a session cookie: the session's **active workspace**, checked against `member` on every request.
@@ -40,8 +41,15 @@ not found (`404`). Scored items are stored in the caller's workspace.
 - Everyone gets a workspace of their own, as owner. It starts with one published check, "Starter check", holding
   the front page's three starter questions (done, bounded, verifiable); see `app/src/lib/server/starter.ts`.
   Workspaces a person joins later are not touched.
-- People whose email is in `INITIAL_OWNER_EMAILS` also become owners of the legacy workspace (slug `default`),
-  which holds every check set made before sign-in existed, and open there.
+- A session opens in the workspace the person joined first, which is their own unless they joined by invite
+  before signing in. The workspace switcher in the header only shows for people in more than one workspace.
+
+## The original workspace (`default`)
+
+Before sign-in existed, every check lived in one workspace with slug `default`. It is folded into its
+owner's own workspace by `app/sql/2026-12-17-fold-default-workspace.sql` (checks, scored items, invites and
+keys move; then it is deleted). On a database where nobody owns `default` yet (production), the owner signs
+in once, then the script runs with `SET LOCAL preflyte.owner_email = '<email>'` in the same transaction.
 
 ## Invites
 
@@ -63,8 +71,8 @@ link), `verification`, `member` (workspace, user, role), `invitation`, `apikey` 
 | `BETTER_AUTH_SECRET`                       | Signs sessions. Required outside local dev; `npm run keys:new` makes one. Different per environment.                                         |
 | `BETTER_AUTH_URL`                          | This deployment's public URL. Without it, the request's host is used if it is localhost, `preflyte.app`, `*.preflyte.app` or `*.vercel.app`. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | A Google OAuth client (web application) with redirect URI `<BETTER_AUTH_URL>/api/auth/callback/google` for each environment.                 |
-| `INITIAL_OWNER_EMAILS`                     | Comma-separated; see "First sign-in".                                                                                                        |
-| `API_KEYS`, `LEGACY_KEYS_WORKSPACE`        | Legacy static keys and the workspace they act on. Remove `API_KEYS` once everyone uses workspace keys.                                       |
+| `INITIAL_OWNER_EMAILS`                     | Comma-separated. The legacy `API_KEYS` act on the oldest workspace one of these people owns.                                                 |
+| `API_KEYS`                                 | Legacy static keys (`name:key`, comma separated). Remove once everyone uses workspace keys.                                                  |
 
 Local development (`npm run dev`) also offers email + password sign-in, since there is no Google client on
 localhost. It is off in every build.

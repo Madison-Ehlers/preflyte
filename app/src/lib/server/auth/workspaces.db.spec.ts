@@ -7,6 +7,7 @@ import { listRubrics, versionForScoring } from '../rubrics';
 import { STARTER_CHECK_NAME, seedStarterCheck } from '../starter';
 import {
 	activeWorkspaceFor,
+	legacyKeysWorkspace,
 	parseEmails,
 	roleIn,
 	setUpNewUser,
@@ -46,34 +47,49 @@ describe.skipIf(!url)('new people and workspaces (Postgres)', () => {
 
 	it('gives everyone a workspace they own', async () => {
 		const u = await newUser('Sam Lee', 'sam@example.com');
-		const ws = await setUpNewUser(db, u, new Set());
+		const ws = await setUpNewUser(db, u);
 		expect(ws.name).toBe('Sam’s workspace');
 		expect(await roleIn(db, u.id, ws.id)).toBe('owner');
 		expect(await activeWorkspaceFor(db, u.id)).toBe(ws.id);
 		expect((await workspacesOf(db, u.id)).map((w) => w.role)).toEqual(['owner']);
 	});
 
-	it('makes initial owners owners of the legacy workspace and opens there', async () => {
+	it('gives an initial owner only their own workspace, and points the legacy keys at it', async () => {
 		const u = await newUser('Madison', 'Madison@Example.com');
-		await setUpNewUser(db, u, new Set(['madison@example.com']));
-		const all = await workspacesOf(db, u.id);
-		expect(all).toHaveLength(2);
-		const legacy = all.find((w) => w.slug === 'default')!;
-		expect(legacy.role).toBe('owner');
-		expect(await activeWorkspaceFor(db, u.id)).toBe(legacy.id);
+		const ws = await setUpNewUser(db, u);
+		expect((await workspacesOf(db, u.id)).map((w) => w.id)).toEqual([ws.id]);
+		expect(await legacyKeysWorkspace(db, new Set(['madison@example.com']))).toBe(ws.id);
+	});
+
+	it('gives the legacy keys no workspace until an initial owner signs in', async () => {
+		const other = await newUser('Sam', 'sam@example.com');
+		await setUpNewUser(db, other);
+		expect(await legacyKeysWorkspace(db, new Set(['madison@example.com']))).toBeNull();
+		expect(await legacyKeysWorkspace(db, new Set())).toBeNull();
+	});
+
+	it('opens a session in the workspace the person joined first', async () => {
+		const a = await newUser('A', 'a@example.com');
+		const b = await newUser('B', 'b@example.com');
+		const own = await setUpNewUser(db, a);
+		const shared = await setUpNewUser(db, b);
+		await db
+			.insert(schema.member)
+			.values({ organizationId: shared.id, userId: a.id, role: 'member' });
+		expect(await activeWorkspaceFor(db, a.id)).toBe(own.id);
 	});
 
 	it('leaves people outside a workspace without a role there', async () => {
 		const a = await newUser('A', 'a@example.com');
 		const b = await newUser('B', 'b@example.com');
-		const wsA = await setUpNewUser(db, a, new Set());
-		await setUpNewUser(db, b, new Set());
+		const wsA = await setUpNewUser(db, a);
+		await setUpNewUser(db, b);
 		expect(await roleIn(db, b.id, wsA.id)).toBeNull();
 	});
 
 	it('gives a new person one published check, with the done, bounded and verifiable questions', async () => {
 		const u = await newUser('Sam Lee', 'sam@example.com');
-		const ws = await setUpNewUser(db, u, new Set());
+		const ws = await setUpNewUser(db, u);
 		const checks = await listRubrics(db, ws.id);
 		expect(checks).toHaveLength(1);
 		expect(checks[0].name).toBe(STARTER_CHECK_NAME);
@@ -86,19 +102,9 @@ describe.skipIf(!url)('new people and workspaces (Postgres)', () => {
 
 	it('never adds a second starter check to a workspace', async () => {
 		const u = await newUser('Sam Lee', 'sam@example.com');
-		const ws = await setUpNewUser(db, u, new Set());
+		const ws = await setUpNewUser(db, u);
 		const first = (await listRubrics(db, ws.id))[0].id;
 		expect(await seedStarterCheck(db, ws.id, 'jev-1.14.0')).toBe(first);
 		expect(await listRubrics(db, ws.id)).toHaveLength(1);
-	});
-
-	it('leaves the shared workspace an initial owner joins as it was', async () => {
-		const u = await newUser('Madison', 'madison@example.com');
-		await setUpNewUser(db, u, new Set(['madison@example.com']));
-		const all = await workspacesOf(db, u.id);
-		const legacy = all.find((w) => w.slug === 'default')!;
-		const own = all.find((w) => w.slug !== 'default')!;
-		expect(await listRubrics(db, legacy.id)).toHaveLength(0);
-		expect(await listRubrics(db, own.id)).toHaveLength(1);
 	});
 });

@@ -2,9 +2,9 @@
 // and the role a person has in a workspace.
 
 import { randomBytes } from 'node:crypto';
-import { and, asc, desc, eq } from 'drizzle-orm';
-import { INITIAL_OWNER_EMAILS, JEV_MODEL, LEGACY_KEYS_WORKSPACE } from '$app/env/private';
-import { member, workspace } from '$lib/server/db/schema';
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
+import { INITIAL_OWNER_EMAILS, JEV_MODEL } from '$app/env/private';
+import { member, user as userTable, workspace } from '$lib/server/db/schema';
 import type { Db } from '$lib/server/rubrics';
 import { seedStarterCheck } from '$lib/server/starter';
 
@@ -27,37 +27,31 @@ export function parseEmails(raw: string | undefined) {
 	);
 }
 
-export const legacySlug = () => LEGACY_KEYS_WORKSPACE || 'default';
-
-/** The workspace that holds checks made before sign-in existed (and that the legacy API_KEYS act on). */
-export async function legacyWorkspace(db: Db) {
-	const slug = legacySlug();
-	const [ws] = await db
-		.insert(workspace)
-		.values({ name: slug === 'default' ? 'Preflyte' : slug, slug })
-		.onConflictDoUpdate({ target: workspace.slug, set: { slug } })
-		.returning();
-	return ws;
+/**
+ * The workspace the legacy API_KEYS act on: the oldest one owned by a person listed in INITIAL_OWNER_EMAILS.
+ * Null until one of them has signed in.
+ */
+export async function legacyKeysWorkspace(
+	db: Db,
+	ownerEmails = parseEmails(INITIAL_OWNER_EMAILS)
+): Promise<string | null> {
+	if (!ownerEmails.size) return null;
+	const [row] = await db
+		.select({ id: member.organizationId })
+		.from(member)
+		.innerJoin(userTable, eq(userTable.id, member.userId))
+		.where(and(eq(member.role, 'owner'), inArray(sql`lower(${userTable.email})`, [...ownerEmails])))
+		.orderBy(asc(member.createdAt))
+		.limit(1);
+	return row?.id ?? null;
 }
 
-/**
- * Everyone gets a workspace of their own on first sign-in. People listed in INITIAL_OWNER_EMAILS also become
- * owners of the legacy workspace, so the checks made before sign-in stay theirs. The new workspace starts
- * with one check (the starter questions); workspaces they join are left as they are.
- */
+/** Everyone gets a workspace of their own on first sign-in, with one check in it (the starter questions). */
 export async function setUpNewUser(
 	db: Db,
 	user: { id: string; name: string; email: string },
-	ownerEmails = parseEmails(INITIAL_OWNER_EMAILS),
 	jevModel = JEV_MODEL ?? 'jev-1.14.0'
 ) {
-	if (ownerEmails.has(user.email.toLowerCase())) {
-		const legacy = await legacyWorkspace(db);
-		await db
-			.insert(member)
-			.values({ organizationId: legacy.id, userId: user.id, role: 'owner' })
-			.onConflictDoNothing();
-	}
 	const first = user.name.trim().split(/\s+/)[0] || user.email.split('@')[0];
 	const name = `${first}’s workspace`;
 	const [ws] = await db
@@ -69,15 +63,15 @@ export async function setUpNewUser(
 	return ws;
 }
 
-/** Which workspace a new session opens in: the shared one an owner was added to first, else the oldest. */
+/** Which workspace a new session opens in: the one the person joined first (usually their own). */
 export async function activeWorkspaceFor(db: Db, userId: string): Promise<string | null> {
-	const rows = await db
-		.select({ id: member.organizationId, slug: workspace.slug })
+	const [row] = await db
+		.select({ id: member.organizationId })
 		.from(member)
-		.innerJoin(workspace, eq(workspace.id, member.organizationId))
 		.where(eq(member.userId, userId))
-		.orderBy(asc(member.createdAt));
-	return (rows.find((r) => r.slug === legacySlug()) ?? rows[0])?.id ?? null;
+		.orderBy(asc(member.createdAt))
+		.limit(1);
+	return row?.id ?? null;
 }
 
 /** The person's role in a workspace, or null if they aren't a member. */
