@@ -65,6 +65,8 @@
 		}
 	},
 	"dependencies": {
-		"@vercel/analytics": "^2.0.1"
+		"@better-auth/api-key": "^1.7.30",
+		"@vercel/analytics": "^2.0.1",
+		"better-auth": "^1.7.30"
 	}
 }

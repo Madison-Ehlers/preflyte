@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isPublicPath, keyFromHeaders, matchKey, parseApiKeys } from './auth';
+import { keyFromHeaders, matchKey, parseApiKeys } from './static-keys';
 
 const A = 'a'.repeat(32);
 const B = 'b'.repeat(32);
@@ -45,21 +45,5 @@ describe('keyFromHeaders', () => {
 		expect(keyFromHeaders(new Headers())).toBeNull();
 		expect(keyFromHeaders(new Headers({ authorization: A }))).toBeNull();
 		expect(keyFromHeaders(new Headers({ authorization: 'Bearer ' }))).toBeNull();
-	});
-});
-
-describe('isPublicPath', () => {
-	it('opens only the landing page, health and assets', () => {
-		expect(isPublicPath('/')).toBe(true);
-		expect(isPublicPath('/api/health')).toBe(true);
-		expect(isPublicPath('/_app/immutable/x.js')).toBe(true);
-		expect(isPublicPath('/api/score')).toBe(false);
-		expect(isPublicPath('/demo')).toBe(false);
-		expect(isPublicPath('/api/check')).toBe(true);
-		for (const icon of ['/favicon.ico', '/favicon.png', '/apple-touch-icon.png', '/icon-512.png'])
-			expect(isPublicPath(icon)).toBe(true);
-		expect(isPublicPath('/manifest.webmanifest')).toBe(true);
-		expect(isPublicPath('/icon-512.png/x')).toBe(false);
-		expect(isPublicPath('/rubrics')).toBe(false);
 	});
 });

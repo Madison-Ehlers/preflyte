@@ -36,3 +36,11 @@ export function parseVersion(v: unknown): number | undefined {
 		throw new RubricError('version must be a positive whole number or "latest".');
 	return n;
 }
+
+/**
+ * A same-site path to send someone to after sign-in or a switch, or the fallback. Rejects absolute URLs,
+ * protocol-relative `//host` and `/\host`, so user input can't bounce people to another site.
+ */
+export function safeRedirectPath(raw: unknown, fallback = '/rubrics') {
+	return typeof raw === 'string' && /^\/(?![/\\])/.test(raw) ? raw : fallback;
+}

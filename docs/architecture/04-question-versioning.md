@@ -44,12 +44,12 @@ came from so we can suggest improved wording later.
 
 ## API
 
-| Method | Path | Does |
-|---|---|---|
-| GET | `/api/rubrics` | List rubrics with their latest published version |
-| POST | `/api/rubrics` | Create a rubric with an empty draft |
-| GET | `/api/rubrics/:id/versions` | List versions |
-| POST | `/api/rubrics/:id/versions` | Start a new draft from the latest published version |
-| GET | `/api/rubrics/:id/versions/:version` | One version with its questions, plus the exact JEV `questions` payload |
-| POST | `/api/rubrics/:id/versions/:version/publish` | Publish the draft |
-| POST | `/api/score` | Score items with a rubric's published version |
+| Method | Path                                         | Does                                                                   |
+| ------ | -------------------------------------------- | ---------------------------------------------------------------------- |
+| GET    | `/api/rubrics`                               | List rubrics with their latest published version                       |
+| POST   | `/api/rubrics`                               | Create a rubric with an empty draft                                    |
+| GET    | `/api/rubrics/:id/versions`                  | List versions                                                          |
+| POST   | `/api/rubrics/:id/versions`                  | Start a new draft from the latest published version                    |
+| GET    | `/api/rubrics/:id/versions/:version`         | One version with its questions, plus the exact JEV `questions` payload |
+| POST   | `/api/rubrics/:id/versions/:version/publish` | Publish the draft                                                      |
+| POST   | `/api/score`                                 | Score items with a rubric's published version                          |

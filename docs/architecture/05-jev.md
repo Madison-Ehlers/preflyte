@@ -6,7 +6,7 @@
 
 ## Why JEV fits
 
-Preflyte asks the same kind of question over and over: *does this item meet this criterion?* JEV is built for
+Preflyte asks the same kind of question over and over: _does this item meet this criterion?_ JEV is built for
 exactly that. It returns a probability or a level for each question, typically in under a second, and costs
 little per call. Calibrated probabilities give us thresholds we can tune per question instead of a binary
 LLM opinion.
@@ -27,38 +27,51 @@ body shape below is from public docs and is confirmed only once `npm run jev:che
     "has_testable_criteria": {
       "type": "noul",
       "instructions": "Is every acceptance criterion specific and objectively testable...?",
-      "criteria": { "true": "Each criterion names a number, exact behavior or example", "false": "..." }
+      "criteria": {
+        "true": "Each criterion names a number, exact behavior or example",
+        "false": "..."
+      }
     },
     "scope_size": {
       "type": "score",
       "instructions": "How well bounded is the work?",
-      "criteria": ["Unbounded or an epic", "Several loosely related changes", "One change, edges unclear", "One reviewable change with explicit boundaries"]
+      "criteria": [
+        "Unbounded or an epic",
+        "Several loosely related changes",
+        "One change, edges unclear",
+        "One reviewable change with explicit boundaries"
+      ]
     },
     "work_type": {
       "type": "choice",
       "instructions": "What kind of work is this?",
-      "criteria": { "feature": null, "bug": null, "chore": null, "unclear": "Can't tell what kind of work this is" }
+      "criteria": {
+        "feature": null,
+        "bug": null,
+        "chore": null,
+        "unclear": "Can't tell what kind of work this is"
+      }
     }
   }
 }
 ```
 
-| Type | `criteria` | Answer fields |
-|---|---|---|
-| `noul` | optional `{true, false}` descriptions | `noul` (probability of yes) |
-| `score` | array of 2–10 levels, lowest first | `score` (fractional level), `confidence`, `probabilities` |
-| `choice` | map of 1–255 options to description or null | `choice`, `confidence`, `probabilities` |
+| Type     | `criteria`                                  | Answer fields                                             |
+| -------- | ------------------------------------------- | --------------------------------------------------------- |
+| `noul`   | optional `{true, false}` descriptions       | `noul` (probability of yes)                               |
+| `score`  | array of 2–10 levels, lowest first          | `score` (fractional level), `confidence`, `probabilities` |
+| `choice` | map of 1–255 options to description or null | `choice`, `confidence`, `probabilities`                   |
 
 Response: `{ "model": "jev-1.14.0", "answers": { "<key>": { ... } }, "usage": { ... } }`.
 
 ## Configuration
 
-| Env var | Default | |
-|---|---|---|
-| `JEV_API_KEY` | – | Required to score |
+| Env var        | Default                      |                                                                         |
+| -------------- | ---------------------------- | ----------------------------------------------------------------------- |
+| `JEV_API_KEY`  | –                            | Required to score                                                       |
 | `JEV_BASE_URL` | `https://api.typesafe.ai/v1` | Point at a gateway (OpenRouter, Vercel AI Gateway) if we go through one |
-| `JEV_PATH` | `/systemone` | `/decisions` for OpenRouter |
-| `JEV_MODEL` | `jev-1.14.0` | Default for new rubric versions; each version pins its own |
+| `JEV_PATH`     | `/systemone`                 | `/decisions` for OpenRouter                                             |
+| `JEV_MODEL`    | `jev-1.14.0`                 | Default for new rubric versions; each version pins its own              |
 
 ## Handling
 

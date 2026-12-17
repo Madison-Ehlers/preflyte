@@ -2,6 +2,7 @@ import { JEV_API_KEY, JEV_MODEL } from '$app/env/private';
 import { db } from '$lib/server/db';
 import { seedDemoRubric } from '$lib/server/demo';
 import { handle, parseVersion } from '$lib/server/http';
+import { requireWorkspace } from '$lib/server/auth/guard';
 import { jev } from '$lib/server/jev-client';
 import { RubricError, versionForScoring } from '$lib/server/rubrics';
 import { buildJevRequest, scoreItem, type ItemKind, type WorkItemInput } from '$lib/server/scoring';
@@ -45,9 +46,11 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		if (!body || typeof body !== 'object' || Array.isArray(body))
 			throw new RubricError('Send a JSON object body.');
 
+		const ws = requireWorkspace().workspaceId;
 		const version = parseVersion(body.version);
 		const dryRun = body.dryRun === true;
-		const rubricId = str(body.rubricId) || (await seedDemoRubric(db, JEV_MODEL ?? 'jev-1.14.0'));
+		const rubricId =
+			str(body.rubricId) || (await seedDemoRubric(db, ws, JEV_MODEL ?? 'jev-1.14.0'));
 
 		const rawItems = Array.isArray(body.items) ? (body.items as Raw[]) : body.title ? [body] : [];
 		if (!rawItems.length) throw new RubricError('Send a ticket (title, body) or items: [...].');
@@ -55,8 +58,9 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 			throw new RubricError(`Send at most ${MAX_ITEMS} items per call.`);
 
 		const stamp = Date.now();
+		const caller = (locals.apiKeyName ?? locals.user?.id ?? 'anon').replace(/\s+/g, '-');
 		const items: WorkItemInput[] = rawItems.map((raw, i) => {
-			const base = toItem(raw, 'api', `api-${locals.apiKeyName ?? 'anon'}-${stamp}-${i}`);
+			const base = toItem(raw, 'api', `api-${caller}-${stamp}-${i}`);
 			if (!base.title) throw new RubricError(`Item ${i + 1} needs a title.`);
 			const parents = Array.isArray(raw.parents)
 				? (raw.parents as Raw[]).map((p, j) =>
@@ -67,7 +71,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		});
 
 		// Resolve the version once so every item (and the response) uses the same one.
-		const resolved = await versionForScoring(db, rubricId, version);
+		const resolved = await versionForScoring(db, ws, rubricId, version);
 		const meta = {
 			rubricId,
 			version: resolved.version,
@@ -94,7 +98,12 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 
 		const results = [];
 		for (const item of items) {
-			const outcome = await scoreItem(db, jev, { rubricId, version: resolved.version, item });
+			const outcome = await scoreItem(db, jev, {
+				workspaceId: ws,
+				rubricId,
+				version: resolved.version,
+				item
+			});
 			results.push({ externalId: item.externalId, ...outcome });
 		}
 		return { ...meta, results };
