@@ -35,7 +35,7 @@
 	<title>Preflyte</title>
 </svelte:head>
 
-<div class="flex min-h-svh flex-col">
+<div class="flex min-h-svh flex-col overflow-x-clip">
 	<header class="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-5">
 		<a href={resolve('/')} class="flex items-center gap-2.5 font-semibold tracking-tight">
 			<img src="/icon-192.png" alt="" class="size-8 rounded-md" />

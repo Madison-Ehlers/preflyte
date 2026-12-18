@@ -16,8 +16,17 @@
 		hideDetail?: boolean;
 		/** Under the cards: a way to edit or pick the checks. */
 		children?: Snippet;
+		/** Drawn outside the panel, behind it, from the live result (e.g. the home page's runway). */
+		backdrop?: Snippet<[ReturnType<typeof summarize>]>;
 	};
-	let { checks, score, passScore = PASS_SCORE, hideDetail = false, children }: Props = $props();
+	let {
+		checks,
+		score,
+		passScore = PASS_SCORE,
+		hideDetail = false,
+		children,
+		backdrop
+	}: Props = $props();
 
 	let text = $state('');
 	let hovered = $state<string | null>(null);
@@ -159,6 +168,7 @@
 
 <svelte:window onpointermove={spotlight} />
 <div bind:this={glow} class="spotlight pointer-events-none fixed inset-0 -z-10"></div>
+{@render backdrop?.(result)}
 
 <div class="relative pb-16">
 	<div class="relative mx-auto grid max-w-5xl gap-10 pt-6 lg:grid-cols-[1fr_20rem]">
@@ -284,7 +294,7 @@
 			<div class="grid gap-2">
 				{#each result.checks as c (c.def.id)}
 					<button
-						class="card group relative overflow-hidden rounded-lg border bg-card/70 p-3 text-left transition-[transform,border-color] duration-150 ease-out
+						class="card group relative overflow-hidden rounded-lg border bg-card/90 p-3 text-left backdrop-blur transition-[transform,border-color] duration-150 ease-out
 							{focusId === c.def.id ? 'border-foreground/40' : ''}"
 						onpointermove={tilt}
 						onpointerenter={() => (hovered = c.def.id)}
@@ -327,7 +337,9 @@
 
 			{#if !hideDetail}
 				<!-- Detail: the question behind the hovered card, or the next thing to fix -->
-				<div class="min-h-36 rounded-lg border border-dashed p-4 text-sm">
+				<div
+					class="min-h-36 rounded-lg border border-dashed bg-background/70 p-4 text-sm backdrop-blur"
+				>
 					{#if focusCheck}
 						{@const c = focusCheck}
 						<p class="flex items-center gap-2 text-xs text-muted-foreground">
