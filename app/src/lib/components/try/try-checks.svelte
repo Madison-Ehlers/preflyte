@@ -1,6 +1,6 @@
 <script lang="ts">
 	// The live try-it: a prompt box scored against a set of checks as you type, with a ring, a card per check
-	// (hover to see the question and the lines it rests on) and "Consider it done 👍" when it passes. Used by
+	// (hover to see the question and the lines it rests on) and "Cleared for takeoff ✈️" when it passes. Used by
 	// the home page (the visitor's own checks) and the checks page (a workspace check set).
 	import { tick, type Snippet } from 'svelte';
 	import { PASS_SCORE, segments, summarize, type CheckDef, type CheckView } from '$lib/preflight';
@@ -172,7 +172,7 @@
 
 <div class="relative pb-16">
 	<div class="relative mx-auto grid max-w-5xl gap-10 pt-6 lg:grid-cols-[1fr_20rem]">
-		<!-- Prompt -->
+		<!-- Flight plan -->
 		<section>
 			<div
 				class="editor relative rounded-xl border bg-card/60 backdrop-blur transition-colors {result.state ===
@@ -218,13 +218,13 @@
 					class="done mt-8 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-good/40 bg-good/10 px-6 py-5"
 				>
 					<p class="text-2xl font-semibold tracking-tight sm:text-3xl">
-						Consider it done <span class="thumb inline-block">👍</span>
+						Cleared for takeoff <span class="plane inline-block">✈️</span>
 					</p>
 					<button
 						class="rounded-md bg-good px-4 py-2 text-sm font-medium text-black hover:brightness-110"
 						onclick={copy}
 					>
-						{copied ? 'Copied' : 'Copy prompt'}
+						{copied ? 'Copied' : 'Copy flight plan'}
 					</button>
 				</div>
 			{/if}
@@ -445,9 +445,8 @@
 	.done {
 		animation: rise 400ms cubic-bezier(0.2, 0.8, 0.2, 1);
 	}
-	.thumb {
-		animation: thumb 700ms cubic-bezier(0.3, 1.6, 0.5, 1) 150ms both;
-		transform-origin: 60% 80%;
+	.plane {
+		animation: takeoff 700ms cubic-bezier(0.2, 0.8, 0.2, 1) 150ms both;
 	}
 	@keyframes pop {
 		from {
@@ -461,20 +460,15 @@
 			transform: translateY(8px) scale(0.98);
 		}
 	}
-	@keyframes thumb {
-		0% {
-			transform: scale(0) rotate(-30deg);
-		}
-		60% {
-			transform: scale(1.3) rotate(10deg);
-		}
-		100% {
-			transform: scale(1) rotate(0);
+	@keyframes takeoff {
+		from {
+			opacity: 0;
+			transform: translate(-1.5em, 0.75em);
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.done,
-		.thumb,
+		.plane,
 		.pop {
 			animation: none;
 		}

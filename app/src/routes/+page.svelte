@@ -69,7 +69,7 @@
 </script>
 
 <svelte:head>
-	<title>Preflyte · Consider it done</title>
+	<title>Preflyte · Cleared for takeoff</title>
 </svelte:head>
 
 <div class="relative isolate">
@@ -194,7 +194,7 @@
 </section>
 
 <footer class="flex justify-between border-t py-8 text-sm text-muted-foreground">
-	<span>Preflyte 👍</span><span>Consider it done.</span>
+	<span>Preflyte ✈️</span><span>Cleared for takeoff.</span>
 </footer>
 
 <style>

@@ -85,8 +85,8 @@ row it answers, so a score can always be traced back to the exact wording that p
 ## Trying checks live (no storage)
 
 The home page and the signed-in checks page share one try-it panel (`app/src/lib/components/try/`): type a
-prompt and it is scored as you type, with a card per check, the lines each answer rests on, and "Consider it
-done 👍" when it passes. Both go through `app/src/lib/server/check.ts`, which adds a "which line answers it"
+prompt and it is scored as you type, with a card per check, the lines each answer rests on, and "Cleared for
+takeoff ✈️" when it passes. Both go through `app/src/lib/server/check.ts`, which adds a "which line answers it"
 question per check and reads answers with the same `interpret()` as above. Nothing is stored.
 
 On the home page the panel sits on a runway of lights (`app/src/lib/components/runway/`), drawn from the same
