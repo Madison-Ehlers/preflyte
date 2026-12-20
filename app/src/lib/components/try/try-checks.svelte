@@ -188,7 +188,7 @@
 						bind:value={text}
 						oninput={grow}
 						placeholder="What do you want done?"
-						aria-label="Prompt"
+						aria-label="Flight plan"
 						spellcheck="false"
 						class="field col-start-1 row-start-1 min-h-72 resize-none bg-transparent outline-none placeholder:text-muted-foreground/60"
 					></textarea>

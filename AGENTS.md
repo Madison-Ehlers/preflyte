@@ -1,6 +1,6 @@
 # Working on Preflyte
 
-Preflyte checks that tickets are ready (well scoped, with a testable definition of done) before an agent or a
+Preflyte checks that flight plans (tickets, prompts, product asks, tasks, bugs) are ready (well scoped, with a testable definition of done) before an agent or a
 person starts them. The app is in `app/` (SvelteKit 3, Svelte 5, Better Auth, drizzle + Postgres on Neon,
 deployed on Vercel). Architecture is in `docs/architecture/`.
 
@@ -36,5 +36,5 @@ npm run build
 
 - Branch from `dev`; PRs target `dev`. `main` is production.
 - Schema changes ship as SQL in `app/sql/` and are applied to the Neon `dev` and `production` branches.
-- UI copy is short and plain. Say "checks", not "rubrics", to people.
+- UI copy is short and plain. Say "checks", not "rubrics", and "flight plans", not "tickets", to people.
 - Update the relevant `docs/` file in the same PR as the code it describes.
