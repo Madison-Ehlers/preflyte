@@ -172,7 +172,7 @@
 
 <div class="relative pb-16">
 	<div class="relative mx-auto grid max-w-5xl gap-10 pt-6 lg:grid-cols-[1fr_20rem]">
-		<!-- Flight plan -->
+		<!-- Flyte plan -->
 		<section>
 			<div
 				class="editor relative rounded-xl border bg-card/60 backdrop-blur transition-colors {result.state ===
@@ -188,7 +188,7 @@
 						bind:value={text}
 						oninput={grow}
 						placeholder="What do you want done?"
-						aria-label="Flight plan"
+						aria-label="Flyte plan"
 						spellcheck="false"
 						class="field col-start-1 row-start-1 min-h-72 resize-none bg-transparent outline-none placeholder:text-muted-foreground/60"
 					></textarea>
@@ -224,7 +224,7 @@
 						class="rounded-md bg-good px-4 py-2 text-sm font-medium text-black hover:brightness-110"
 						onclick={copy}
 					>
-						{copied ? 'Copied' : 'Copy flight plan'}
+						{copied ? 'Copied' : 'Copy flyte plan'}
 					</button>
 				</div>
 			{/if}
