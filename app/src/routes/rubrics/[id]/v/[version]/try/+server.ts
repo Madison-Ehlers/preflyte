@@ -15,7 +15,7 @@ import type { RequestHandler } from './$types';
 
 /**
  * Try a prompt against one of the workspace's check sets, as the checks page does while you type. Drafts can
- * be tried too. Nothing is stored; use POST /api/score to score and keep a flight plan's result.
+ * be tried too. Nothing is stored; use POST /api/score to score and keep a flyte plan's result.
  */
 export const POST: RequestHandler = async ({ params, request, setHeaders }) => {
 	setHeaders({ 'cache-control': 'private, no-store' });
