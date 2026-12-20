@@ -20,7 +20,7 @@ verified) and returns a yes probability per check plus the lines each answer res
 its question, answer, weight and pass mark, with those lines highlighted. Click a red one to start a section
 for it. **Build your own checks** edits, adds and removes checks (up to 8) for this visit; a refresh brings back the
 starters.
-When every required check passes and the score clears 70: **Consider it done 👍**.
+When every required check passes and the score clears 70: **Cleared for takeoff ✈️**.
 
 The page calls `POST /api/check`, which is public (no API key) so the page works signed out. It is limited to
 60 calls a minute per client and stores nothing. Without a scoring key it answers `503` and the page says
