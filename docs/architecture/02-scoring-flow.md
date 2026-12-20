@@ -91,11 +91,11 @@ question per check and reads answers with the same `interpret()` as above. Nothi
 
 On the home page the panel sits on a runway of lights (`app/src/lib/components/runway/`), drawn from the same
 live result through the panel's `backdrop` snippet: one stretch of lights per check, green when it passes,
-amber when it fails, and a sweep down the runway when the ticket passes. No scoring happens in the browser.
+amber when it fails, and a sweep down the runway when the flight plan passes. No scoring happens in the browser.
 
 | Page                | Checks                                              | Endpoint                                                   |
 | ------------------- | --------------------------------------------------- | ---------------------------------------------------------- |
 | Home (`/`)          | The visitor's own, sent with the text               | `POST /api/check` (public, rate limited)                   |
 | Checks (`/rubrics`) | A workspace check set (`?set=`), read on the server | `POST /rubrics/:id/v/:version/try` (signed in, drafts too) |
 
-To score a ticket and keep the result, use `POST /api/score`.
+To score a flight plan and keep the result, use `POST /api/score`.

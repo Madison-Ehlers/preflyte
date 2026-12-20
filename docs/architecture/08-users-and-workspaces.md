@@ -1,6 +1,6 @@
 # Users, workspaces and API keys
 
-People sign in with Google. Every check set, ticket and score belongs to a **workspace** (a team). A person
+People sign in with Google. Every check set, flight plan and score belongs to a **workspace** (a team). A person
 can be in several workspaces and switch between them; API keys belong to one workspace.
 
 Built on [Better Auth](https://better-auth.com) inside the app, with its organization and API key plugins,

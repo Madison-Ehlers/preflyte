@@ -11,7 +11,7 @@ import { rubric } from './db/schema';
 import { createRubric, publishDraft, saveDraft, type Db } from './rubrics';
 
 export const STARTER_CHECK_NAME = 'Starter check';
-export const DEMO_RUBRIC_NAME = 'Demo: agent-ready ticket';
+export const DEMO_RUBRIC_NAME = 'Demo: agent-ready flight plan';
 
 /** The starter questions, worded exactly as on the front page. */
 export const starterQuestions = (): QuestionInput[] => checkQuestions(STARTER_CHECKS);
@@ -47,7 +47,8 @@ async function seed(
 export const seedStarterCheck = (db: Db, ws: string, jevModel: string) =>
 	seed(db, ws, jevModel, {
 		name: STARTER_CHECK_NAME,
-		description: 'Is the ticket done, bounded and verifiable? Edit it, or build your own checks.',
+		description:
+			'Is the flight plan done, bounded and verifiable? Edit it, or build your own checks.',
 		questions: starterQuestions()
 	});
 

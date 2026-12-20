@@ -53,8 +53,8 @@
 
 	const STEPS = [
 		['Build your own checks', 'Plain questions your team already asks. Start from ours.'],
-		['Check every ticket', "Each check shows the line that answers it, or what's missing."],
-		['Run it from your agent', 'Your agent checks the ticket before it starts, not after.']
+		['Check every flight plan', "Each check shows the line that answers it, or what's missing."],
+		['Run it from your agent', 'Your agent checks the flight plan before it starts, not after.']
 	];
 	const CALL = `curl https://www.preflyte.app/api/score \\
   -H "Authorization: Bearer $PREFLYTE_KEY" \\
@@ -76,7 +76,8 @@
 	<div class="hero-copy pt-10 pb-4 text-center">
 		<h1 class="text-4xl font-semibold tracking-tight sm:text-6xl">Cleared before takeoff.</h1>
 		<p class="mt-3 text-muted-foreground">
-			Paste a ticket. Every light is a check it has to pass before an agent starts.
+			Paste a flight plan: a ticket, prompt, task or bug. Every light is a check it has to pass
+			before an agent starts.
 		</p>
 	</div>
 	<TryChecks {checks} {score} hideDetail={editing}>
@@ -179,8 +180,8 @@
 		<h2 class="mb-3 text-3xl font-semibold tracking-tight">Your agent asks Preflyte first.</h2>
 		<p class="text-muted-foreground">
 			Make a key on your <a href={resolve('/workspace')} class="underline">workspace page</a>.
-			Before it starts, your agent sends the ticket and gets back each check, its answer, and what's
-			missing.
+			Before it starts, your agent sends the flight plan and gets back each check, its answer, and
+			what's missing.
 		</p>
 	</div>
 	<div class="relative">
