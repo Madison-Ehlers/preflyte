@@ -20,7 +20,7 @@ verified) and returns a yes probability per check plus the lines each answer res
 its question, answer, weight and pass mark, with those lines highlighted. Click a red one to start a section
 for it. **Build your own checks** edits, adds and removes checks (up to 8) for this visit; a refresh brings back the
 starters.
-When every required check passes and the score clears 70: **Consider it done 👍**.
+When every required check passes and the score clears 70: **Cleared for takeoff ✈️**.
 
 The page calls `POST /api/check`, which is public (no API key) so the page works signed out. It is limited to
 60 calls a minute per client and stores nothing. Without a scoring key it answers `503` and the page says
@@ -91,7 +91,7 @@ npm run test:db # everything, incl. Postgres tests, against a separate preflyte_
 
 ## Sign-in, workspaces and API keys
 
-People sign in with Google and work in **workspaces** (teams) as owner, admin or member. Check sets, tickets
+People sign in with Google and work in **workspaces** (teams) as owner, admin or member. Check sets, flight plans
 and scores belong to a workspace. Details: [08-users-and-workspaces.md](../docs/architecture/08-users-and-workspaces.md).
 
 - **Workspace page** (`/workspace`, the avatar in the header): people and roles, invites (copy the link and
@@ -112,7 +112,7 @@ export PREFLYTE_KEY=pf_…                        # a key from the workspace pag
 # Is my key accepted?
 curl -s "$PREFLYTE_URL/api/me" -H "Authorization: Bearer $PREFLYTE_KEY"
 
-# Score one ticket with the latest published version of the built-in starter checks
+# Score one flight plan with the latest published version of the built-in starter checks
 curl -s "$PREFLYTE_URL/api/score" \
   -H "Authorization: Bearer $PREFLYTE_KEY" -H 'content-type: application/json' \
   -d '{
@@ -141,13 +141,13 @@ before the key is checked.
 
 ### `POST /api/score`
 
-| Field      | Meaning                                                                                               |
-| ---------- | ----------------------------------------------------------------------------------------------------- |
-| `rubricId` | Check set to score against. Omitted: the built-in starter checks (created on the first call).         |
-| `version`  | Published version number of its questions, or `"latest"` (default). Drafts are refused.               |
-| `dryRun`   | `true`: return what would be scored per item instead of scoring. Works without a scoring key.         |
-| `title` …  | One ticket at the top level: `title` (required), `body`, `kind`, `labels`, `parents` (nearest first). |
-| `items`    | Or up to 20 tickets: `[{ externalId?, title, body, kind, labels, parents }]`.                         |
+| Field      | Meaning                                                                                                    |
+| ---------- | ---------------------------------------------------------------------------------------------------------- |
+| `rubricId` | Check set to score against. Omitted: the built-in starter checks (created on the first call).              |
+| `version`  | Published version number of its questions, or `"latest"` (default). Drafts are refused.                    |
+| `dryRun`   | `true`: return what would be scored per item instead of scoring. Works without a scoring key.              |
+| `title` …  | One flight plan at the top level: `title` (required), `body`, `kind`, `labels`, `parents` (nearest first). |
+| `items`    | Or up to 20 flight plans: `[{ externalId?, title, body, kind, labels, parents }]`.                         |
 
 The response names the `rubricId`, the `version` actually used and `passScore`, then per item a
 0-100 `score`, `passed`, and a result per question. Errors are `{ "error": "…" }`: `400` bad input, `401` bad

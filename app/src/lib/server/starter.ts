@@ -1,41 +1,60 @@
-// The check every new person finds in their first workspace: the front page's starter questions (done,
-// bounded, verifiable) as one published check set, so Preflyte is useful before they build their own.
+// Check sets Preflyte makes for you: the starter check every new workspace gets (the front page's done,
+// bounded and verifiable questions, so Preflyte is useful before people build their own), and the demo
+// check set /api/score uses when a call names none.
 
 import { and, eq } from 'drizzle-orm';
+import { fromLibrary, LIBRARY } from '$lib/library';
 import { PASS_SCORE, STARTER_CHECKS } from '$lib/preflight';
 import type { QuestionInput } from '$lib/jev-types';
+import { checkQuestions } from './check';
 import { rubric } from './db/schema';
 import { createRubric, publishDraft, saveDraft, type Db } from './rubrics';
 
 export const STARTER_CHECK_NAME = 'Starter check';
+export const DEMO_RUBRIC_NAME = 'Demo: agent-ready flight plan';
 
 /** The starter questions, worded exactly as on the front page. */
-export function starterQuestions(): QuestionInput[] {
-	return STARTER_CHECKS.map((c) => ({
-		key: c.id,
-		type: 'noul',
-		instructions: c.question,
-		criteria: null,
-		weight: c.weight,
-		threshold: c.threshold,
-		required: c.required
-	}));
-}
+export const starterQuestions = (): QuestionInput[] => checkQuestions(STARTER_CHECKS);
 
-/** Create and publish the starter check in a workspace, unless it already has one. Returns its id. */
-export async function seedStarterCheck(db: Db, ws: string, jevModel: string) {
+const DEMO_QUESTIONS = [
+	'scope.single_unit',
+	'ac.present',
+	'ac.testable',
+	'verify.how',
+	'verify.no_open_questions',
+	'context.problem'
+];
+
+/** Create and publish a check set, unless the workspace already has one by that name. Returns its id. */
+async function seed(
+	db: Db,
+	ws: string,
+	jevModel: string,
+	set: { name: string; description: string; questions: QuestionInput[] }
+) {
 	const [existing] = await db
 		.select({ id: rubric.id })
 		.from(rubric)
-		.where(and(eq(rubric.name, STARTER_CHECK_NAME), eq(rubric.workspaceId, ws)));
+		.where(and(eq(rubric.name, set.name), eq(rubric.workspaceId, ws)));
 	if (existing) return existing.id;
 
-	const created = await createRubric(db, ws, {
-		name: STARTER_CHECK_NAME,
-		description: 'Is the ticket done, bounded and verifiable? Edit it, or build your own checks.',
-		jevModel
-	});
-	await saveDraft(db, ws, created.id, 1, { passScore: PASS_SCORE, questions: starterQuestions() });
+	const created = await createRubric(db, ws, { ...set, jevModel });
+	await saveDraft(db, ws, created.id, 1, { passScore: PASS_SCORE, questions: set.questions });
 	await publishDraft(db, ws, created.id, 1);
 	return created.id;
 }
+
+export const seedStarterCheck = (db: Db, ws: string, jevModel: string) =>
+	seed(db, ws, jevModel, {
+		name: STARTER_CHECK_NAME,
+		description:
+			'Is the flight plan done, bounded and verifiable? Edit it, or build your own checks.',
+		questions: starterQuestions()
+	});
+
+export const seedDemoRubric = (db: Db, ws: string, jevModel: string) =>
+	seed(db, ws, jevModel, {
+		name: DEMO_RUBRIC_NAME,
+		description: 'Built from the question library for API calls that name no check set.',
+		questions: DEMO_QUESTIONS.map((id) => fromLibrary(LIBRARY.find((l) => l.id === id)!))
+	});

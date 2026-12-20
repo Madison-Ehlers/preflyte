@@ -16,7 +16,7 @@ export const POST: RequestHandler = async ({ request }) => {
 		return createRubric(db, ws, {
 			name: str(body.name),
 			description: str(body.description),
-			jevModel: JEV_MODEL ?? 'jev-1.14.0'
+			jevModel: JEV_MODEL
 		});
 	}, 201);
 };

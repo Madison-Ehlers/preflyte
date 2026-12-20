@@ -1,6 +1,7 @@
 # Preflyte architecture
 
-Preflyte scores work items (tickets, epics, milestones, sub-tasks) against a **definition of done that the
+Preflyte scores **flight plans**: any work item an agent or person is about to start (tickets, prompts, product
+asks, tasks, bugs, epics, milestones, sub-tasks) against a **definition of done that the
 customer writes**. The goal is to have every item well scoped, with a specific and testable "done", before an
 AI agent or a person starts on it.
 

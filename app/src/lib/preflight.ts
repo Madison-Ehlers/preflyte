@@ -1,5 +1,9 @@
-// Checks for the home page: the user's own yes/no questions. Scoring happens on the server with JEV
-// (POST /api/check); this module holds what the page and the server share.
+// Checks you can try live: the home page's (the visitor's own yes/no questions) and a workspace check set's
+// (on the checks page). Scoring happens on the server with JEV (src/lib/server/check.ts); this module holds
+// what the pages, the shared try-it component and the server share.
+
+import type { QuestionInput, QuestionType } from './jev-types';
+import type { CheckResult } from './server/check';
 
 export const PASS_SCORE = 70;
 
@@ -8,10 +12,78 @@ export type CheckDef = {
 	label: string;
 	question: string;
 	weight: number;
-	/** JEV's yes probability must reach this for the check to pass. */
+	/** The answer (0..1) must reach this for the check to pass. */
 	threshold: number;
 	required: boolean;
+	/** Stored check sets can hold scale and choice questions too. Yes/no when absent. */
+	type?: QuestionType;
 };
+
+/** A stored check set's questions, shown like the home page's checks. */
+export function fromQuestions(questions: (QuestionInput & { id: string })[]): CheckDef[] {
+	return questions.map((q) => ({
+		id: q.id,
+		label: STARTER_CHECKS.find((c) => c.id === q.key)?.label ?? labelForKey(q.key),
+		question: q.instructions,
+		weight: q.weight,
+		threshold: q.threshold,
+		required: q.required,
+		type: q.type
+	}));
+}
+
+/** `verify` → "Verify", `edge_cases_2` → "Edge cases 2". */
+export function labelForKey(key: string) {
+	const words = key.replace(/_+/g, ' ').trim();
+	return words ? words[0].toUpperCase() + words.slice(1) : 'Check';
+}
+
+export type CheckView = {
+	def: CheckDef;
+	value: number | null;
+	passed: boolean;
+	answer: string;
+	spans: Span[];
+};
+
+export type TryState = 'empty' | 'draft' | 'close' | 'done';
+
+/** What a try-it panel shows for the checks and the latest score. `fresh`: the score is for the text as it is now. */
+export function summarize(
+	checks: CheckDef[],
+	scored: CheckResult | null,
+	{ empty, fresh }: { empty: boolean; fresh: boolean }
+) {
+	const byId = new Map((scored?.checks ?? []).map((c) => [c.id, c]));
+	let earned = 0;
+	let possible = 0;
+	const views: CheckView[] = checks.map((def) => {
+		const r = empty ? undefined : byId.get(def.id);
+		const value = r?.value ?? null;
+		earned += def.weight * (value ?? 0);
+		possible += def.weight;
+		return {
+			def,
+			value,
+			passed: r?.passed ?? false,
+			answer: answerText(def, value),
+			spans: fresh
+				? (r?.evidence ?? []).map((e) => ({ ...e, tone: r?.passed ? 'good' : 'bad' }))
+				: []
+		};
+	});
+	const has = !empty && !!scored && views.some((v) => v.value !== null);
+	const score = has ? scored.score : 0;
+	const passed = has && fresh && scored.passed;
+	const state: TryState = !has ? 'empty' : passed ? 'done' : score >= 50 ? 'close' : 'draft';
+	return { checks: views, score, passed, state, earned: Math.round(earned * 100) / 100, possible };
+}
+
+function answerText(def: CheckDef, value: number | null) {
+	if (value === null) return '…';
+	if ((def.type ?? 'noul') !== 'noul') return value.toFixed(2);
+	return `${value >= 0.5 ? 'Yes' : 'No'} · ${value.toFixed(2)}`;
+}
 
 export type Span = { start: number; end: number; tone: 'good' | 'bad' };
 

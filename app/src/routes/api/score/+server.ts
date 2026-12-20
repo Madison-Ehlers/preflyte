@@ -1,6 +1,6 @@
 import { JEV_API_KEY, JEV_MODEL } from '$app/env/private';
 import { db } from '$lib/server/db';
-import { seedDemoRubric } from '$lib/server/demo';
+import { seedDemoRubric } from '$lib/server/starter';
 import { handle, parseVersion } from '$lib/server/http';
 import { requireWorkspace } from '$lib/server/auth/guard';
 import { jev } from '$lib/server/jev-client';
@@ -33,9 +33,9 @@ function toItem(
 const withoutModel = ({ model: _model, ...rest }: { model: string } & Raw) => rest;
 
 /**
- * Score tickets against a definition of done (rubric) version.
+ * Score flight plans (work items) against a definition of done (rubric) version.
  *
- * Body: { rubricId?, version?, dryRun?, items: WorkItem[] } or a single ticket at the top level
+ * Body: { rubricId?, version?, dryRun?, items: WorkItem[] } or a single flight plan at the top level
  * ({ rubricId?, version?, title, body?, kind?, labels?, parents? }). Each item's `parents` go nearest first.
  * Without rubricId the built-in demo definition of done is used (created on first call).
  * dryRun returns what would be scored for each item without scoring or storing anything.
@@ -49,11 +49,11 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		const ws = requireWorkspace().workspaceId;
 		const version = parseVersion(body.version);
 		const dryRun = body.dryRun === true;
-		const rubricId =
-			str(body.rubricId) || (await seedDemoRubric(db, ws, JEV_MODEL ?? 'jev-1.14.0'));
+		const rubricId = str(body.rubricId) || (await seedDemoRubric(db, ws, JEV_MODEL));
 
 		const rawItems = Array.isArray(body.items) ? (body.items as Raw[]) : body.title ? [body] : [];
-		if (!rawItems.length) throw new RubricError('Send a ticket (title, body) or items: [...].');
+		if (!rawItems.length)
+			throw new RubricError('Send a flight plan (title, body) or items: [...].');
 		if (rawItems.length > MAX_ITEMS)
 			throw new RubricError(`Send at most ${MAX_ITEMS} items per call.`);
 

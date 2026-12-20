@@ -1,7 +1,7 @@
 {
 	"name": "Preflyte",
 	"short_name": "Preflyte",
-	"description": "Consider it done.",
+	"description": "Cleared for takeoff.",
 	"start_url": "/",
 	"display": "standalone",
 	"background_color": "#0d111d",
