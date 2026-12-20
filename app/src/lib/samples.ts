@@ -1,4 +1,4 @@
-// Sample flight plans for the home page's "Try" chips: 20 agent-ready, 20 vague. Each click picks a different one.
+// Sample flyte plans for the home page's "Try" chips: 20 agent-ready, 20 vague. Each click picks a different one.
 
 export type Sample = { title: string; body: string };
 

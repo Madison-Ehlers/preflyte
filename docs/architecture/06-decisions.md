@@ -10,7 +10,7 @@
 - **Postgres in Docker** for now. **SvelteKit** for the web app and the backend. **shadcn-svelte** for UI.
 - The UI stays very simple: a landing page with minimal text.
 - Versioning of the questions/prompts sent to JEV is needed now.
-- 2026-12-20: people see **"flight plan"**, not "ticket", for anything checked (tickets, prompts, product asks,
+- 2026-12-20: people see **"flyte plan"** (spelled like Preflyte), not "ticket", for anything checked (tickets, prompts, product asks,
   tasks, bugs). Code and the API keep the neutral "work item" / `items`.
 
 ## Guesses to confirm
