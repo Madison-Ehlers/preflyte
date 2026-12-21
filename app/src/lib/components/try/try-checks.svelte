@@ -138,6 +138,34 @@
 		textarea.setSelectionRange(text.length, text.length);
 	}
 
+	// A tip for one failing check at a time, from POST /api/tip. Dropped once that check passes.
+	let tip = $state<{ id: string; text: string; status: 'loading' | 'done' | 'error' } | null>(null);
+	const tipFor = $derived(
+		tip && result.checks.some((c) => c.def.id === tip?.id && !c.passed) ? tip : null
+	);
+
+	async function explain(check: CheckView) {
+		const id = check.def.id;
+		tip = { id, text: '', status: 'loading' };
+		try {
+			const res = await fetch('/api/tip', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({
+					text,
+					check: { label: check.def.label, question: check.def.question }
+				})
+			});
+			const body = (await res.json().catch(() => ({}))) as { tip?: string; error?: string };
+			if (tip?.id !== id) return;
+			tip = res.ok
+				? { id, text: body.tip ?? '', status: 'done' }
+				: { id, text: body.error ?? "Couldn't get a tip.", status: 'error' };
+		} catch {
+			if (tip?.id === id) tip = { id, text: "Couldn't get a tip.", status: 'error' };
+		}
+	}
+
 	async function copy() {
 		await navigator.clipboard.writeText(text);
 		copied = true;
@@ -372,6 +400,22 @@
 						<button class="mt-1 text-left font-medium hover:underline" onclick={() => fix(nextFix)}>
 							Add what answers “{nextFix.def.label}” <span class="text-muted-foreground">↵</span>
 						</button>
+						{#if tipFor?.id === nextFix.def.id}
+							<p
+								class="mt-3 leading-relaxed whitespace-pre-line {tipFor.status === 'error'
+									? 'text-bad'
+									: 'text-muted-foreground'}"
+							>
+								{tipFor.status === 'loading' ? 'Thinking…' : tipFor.text}
+							</p>
+						{:else}
+							<button
+								class="mt-3 block text-left text-xs text-muted-foreground hover:text-foreground hover:underline"
+								onclick={() => explain(nextFix)}
+							>
+								How do I pass this?
+							</button>
+						{/if}
 					{:else}
 						<p class="text-good">Every check passes.</p>
 					{/if}

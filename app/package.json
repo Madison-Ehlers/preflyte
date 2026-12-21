@@ -28,6 +28,7 @@
 		"keys:new": "node -e \"console.log('dg_' + require('node:crypto').randomBytes(24).toString('base64url'))\""
 	},
 	"devDependencies": {
+		"@anthropic-ai/sdk": "^1.23.0",
 		"@eslint/js": "^10.0.1",
 		"@sveltejs/adapter-node": "^6.0.2",
 		"@sveltejs/adapter-vercel": "^7.0.5",

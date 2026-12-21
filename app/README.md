@@ -24,7 +24,8 @@ When every required check passes and the score clears 70: **Cleared for takeoff 
 
 The page calls `POST /api/check`, which is public (no API key) so the page works signed out. It is limited to
 60 calls a minute per client and stores nothing. Without a scoring key it answers `503` and the page says
-scoring is not set up.
+scoring is not set up. **How do I pass this?** under the next failing check calls `POST /api/tip` (same limits),
+which needs `ANTHROPIC_API_KEY`.
 
 Everything else needs you signed in (or a workspace API key). Locally, `/login` offers email + password: the
 first sign-in with an email makes the account. The rest of this file sets up Postgres for sign-in, the rubric
@@ -157,7 +158,7 @@ key, `403` your role can't do that, `404` unknown version or another workspace's
 
 The app is one Node server plus Postgres. Whatever the host, it needs these secrets: `DATABASE_URL`,
 `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `INITIAL_OWNER_EMAILS`,
-`JEV_API_KEY` (plus `JEV_BASE_URL`/`JEV_PATH`/`JEV_MODEL` if not the defaults, and `API_KEYS` while legacy keys
+`JEV_API_KEY`, `ANTHROPIC_API_KEY` (plus `JEV_BASE_URL`/`JEV_PATH`/`JEV_MODEL` if not the defaults, and `API_KEYS` while legacy keys
 are still in use).
 
 **Google sign-in** needs an OAuth client in Google Cloud Console (APIs & Services → Credentials → Create
