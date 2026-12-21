@@ -593,8 +593,8 @@
 		style="bottom: calc({kbd}px + 0.75rem + env(safe-area-inset-bottom))"
 	>
 		<div
-			class="rounded-2xl border bg-popover/95 shadow-2xl backdrop-blur {result.state === 'done'
-				? 'border-good/50 bg-good/10'
+			class="rounded-2xl border bg-popover shadow-2xl {result.state === 'done'
+				? 'border-good/50'
 				: ''}"
 		>
 			<button class="flex w-full items-center gap-3 p-3 text-left" onclick={openSheet}>
