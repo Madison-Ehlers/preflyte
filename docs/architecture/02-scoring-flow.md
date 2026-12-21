@@ -108,6 +108,7 @@ tip and "Add a line for it". Nothing there depends on hover; card hover on deskt
 Under the next failing check, **How do I pass this?** asks `POST /api/tip` (public, rate limited, nothing stored)
 with the text and that one check. It calls Claude (`claude-opus-5-5`, low effort, `ANTHROPIC_API_KEY`) through
 `app/src/lib/server/tip.ts`, which reads the flyte plan and suggests the details it is missing for that check,
-specific to the plan, without rewriting it. One check at a time; the tip goes away once that check passes. Both pages use it.
+specific to the plan, without rewriting it. One check at a time; the tip goes away once that check passes. Both pages use it. On phones the
+checks sheet asks for the tip as soon as a failing check is opened (again if the plan changed since), with no link to find.
 
 To score a flyte plan and keep the result, use `POST /api/score`.

@@ -139,30 +139,37 @@
 	}
 
 	// A tip for one failing check at a time, from POST /api/tip. Dropped once that check passes.
-	let tip = $state<{ id: string; text: string; status: 'loading' | 'done' | 'error' } | null>(null);
+	let tip = $state<{
+		id: string;
+		/** The flyte plan the tip was made for. */
+		plan: string;
+		text: string;
+		status: 'loading' | 'done' | 'error';
+	} | null>(null);
 	const tipFor = $derived(
 		tip && result.checks.some((c) => c.def.id === tip?.id && !c.passed) ? tip : null
 	);
 
 	async function explain(check: CheckView) {
 		const id = check.def.id;
-		tip = { id, text: '', status: 'loading' };
+		const plan = text;
+		tip = { id, plan, text: '', status: 'loading' };
 		try {
 			const res = await fetch('/api/tip', {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
 				body: JSON.stringify({
-					text,
+					text: plan,
 					check: { label: check.def.label, question: check.def.question }
 				})
 			});
 			const body = (await res.json().catch(() => ({}))) as { tip?: string; error?: string };
 			if (tip?.id !== id) return;
 			tip = res.ok
-				? { id, text: body.tip ?? '', status: 'done' }
-				: { id, text: body.error ?? "Couldn't get a tip.", status: 'error' };
+				? { id, plan, text: body.tip ?? '', status: 'done' }
+				: { id, plan, text: body.error ?? "Couldn't get a tip.", status: 'error' };
 		} catch {
-			if (tip?.id === id) tip = { id, text: "Couldn't get a tip.", status: 'error' };
+			if (tip?.id === id) tip = { id, plan, text: "Couldn't get a tip.", status: 'error' };
 		}
 	}
 
@@ -220,8 +227,20 @@
 	});
 
 	function openSheet() {
-		open = nextFix?.def.id ?? result.checks[0]?.def.id ?? null;
+		showCheck(nextFix?.def.id ?? result.checks[0]?.def.id ?? null);
 		sheet?.showModal();
+	}
+	/** Open a check in the sheet. A failing one gets its tip straight away, so nobody has to find a link. */
+	function showCheck(id: string | null) {
+		open = id;
+		const c = result.checks.find((x) => x.def.id === id);
+		if (
+			c &&
+			!c.passed &&
+			result.state !== 'empty' &&
+			(tipFor?.id !== c.def.id || tipFor.plan !== text)
+		)
+			void explain(c);
 	}
 	async function addLine(check: CheckView) {
 		sheet?.close();
@@ -492,7 +511,7 @@
 									? 'text-bad'
 									: 'text-muted-foreground'}"
 							>
-								{tipFor.status === 'loading' ? 'Thinking…' : tipFor.text}
+								{tipFor.status === 'loading' ? 'Reading your flyte plan…' : tipFor.text}
 							</p>
 						{:else}
 							<button
@@ -588,7 +607,7 @@
 				<button
 					class="flex h-14 w-full items-center justify-between gap-2 px-3.5 text-left"
 					aria-expanded={open === c.def.id}
-					onclick={() => (open = open === c.def.id ? null : c.def.id)}
+					onclick={() => showCheck(open === c.def.id ? null : c.def.id)}
 				>
 					<span class="flex items-center gap-2.5 font-medium">
 						<span class="size-2.5 rounded-full {tone(c)}"></span>{c.def.label}
@@ -613,7 +632,7 @@
 										? 'text-bad'
 										: 'text-muted-foreground'}"
 								>
-									{tipFor.status === 'loading' ? 'Thinking…' : tipFor.text}
+									{tipFor.status === 'loading' ? 'Reading your flyte plan…' : tipFor.text}
 								</p>
 							{:else}
 								<button
