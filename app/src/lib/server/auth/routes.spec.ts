@@ -3,7 +3,7 @@ import { accessFor, isApiRoute } from './routes';
 
 describe('accessFor', () => {
 	it('opens the home page, sign-in, health and the public check', () => {
-		for (const id of ['/', '/login', '/api/health', '/api/check'])
+		for (const id of ['/', '/login', '/api/health', '/api/check', '/api/tip'])
 			expect(accessFor(id)).toBe('public');
 	});
 	it('lets signed-in people without a workspace reach workspace setup and invites', () => {

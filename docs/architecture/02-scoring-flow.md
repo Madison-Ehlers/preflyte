@@ -98,4 +98,11 @@ amber when it fails, and a sweep down the runway when the flyte plan passes. No 
 | Home (`/`)          | The visitor's own, sent with the text               | `POST /api/check` (public, rate limited)                   |
 | Checks (`/rubrics`) | A workspace check set (`?set=`), read on the server | `POST /rubrics/:id/v/:version/try` (signed in, drafts too) |
 
+## Tips for a failing check
+
+Under the next failing check, **How do I pass this?** asks `POST /api/tip` (public, rate limited, nothing stored)
+with the text and that one check. It calls Claude (`claude-opus-5-5`, low effort, `ANTHROPIC_API_KEY`) through
+`app/src/lib/server/tip.ts`, which explains what the check asks for and what the flyte plan is missing, without
+writing the missing part. One check at a time; the tip goes away once that check passes. Both pages use it.
+
 To score a flyte plan and keep the result, use `POST /api/score`.

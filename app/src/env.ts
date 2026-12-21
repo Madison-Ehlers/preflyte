@@ -39,6 +39,10 @@ export const variables = defineEnvVars({
 			'Comma-separated emails. The legacy API_KEYS act on the oldest workspace owned by one of these people (usually their own, made at first sign-in).',
 		schema: optional
 	},
+	ANTHROPIC_API_KEY: {
+		description: 'Claude API key. Needed for the tips that explain how to pass a failing check.',
+		schema: optional
+	},
 	JEV_API_KEY: {
 		description: 'API key for the JEV decisions API. Needed to score items.',
 		schema: optional
