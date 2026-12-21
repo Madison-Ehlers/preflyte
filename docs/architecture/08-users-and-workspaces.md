@@ -1,6 +1,6 @@
 # Users, workspaces and API keys
 
-People sign in with Google. Every check set, flight plan and score belongs to a **workspace** (a team). A person
+People sign in with Google. Every check set, flyte plan and score belongs to a **workspace** (a team). A person
 can be in several workspaces and switch between them; API keys belong to one workspace.
 
 Built on [Better Auth](https://better-auth.com) inside the app, with its organization and API key plugins,
@@ -29,7 +29,7 @@ their workspace.
    - A wrong key is `401`, never a fallback to a cookie session.
 3. Otherwise a session cookie: the session's **active workspace**, checked against `member` on every request.
    If the person was removed from it, the session falls back to another workspace of theirs.
-4. Public routes (`/`, `/login`, `/api/check`, `/api/health`; matched on route id, see `auth/routes.ts`) need nothing. Anything else without a
+4. Public routes (`/`, `/login`, `/api/check`, `/api/tip`, `/api/health`; matched on route id, see `auth/routes.ts`) need nothing. Anything else without a
    workspace: `401` JSON for `/api`, a redirect to `/login` for pages.
 
 Each load, action and endpoint then checks again with `auth/guard.ts` (`requireWorkspace`, `requireRole`).

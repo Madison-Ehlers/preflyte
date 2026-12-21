@@ -24,7 +24,8 @@ When every required check passes and the score clears 70: **Cleared for takeoff 
 
 The page calls `POST /api/check`, which is public (no API key) so the page works signed out. It is limited to
 60 calls a minute per client and stores nothing. Without a scoring key it answers `503` and the page says
-scoring is not set up.
+scoring is not set up. Tips for failing checks load on their own from `POST /api/tip` (same limits),
+which needs `ANTHROPIC_API_KEY`.
 
 Everything else needs you signed in (or a workspace API key). Locally, `/login` offers email + password: the
 first sign-in with an email makes the account. The rest of this file sets up Postgres for sign-in, the rubric
@@ -91,7 +92,7 @@ npm run test:db # everything, incl. Postgres tests, against a separate preflyte_
 
 ## Sign-in, workspaces and API keys
 
-People sign in with Google and work in **workspaces** (teams) as owner, admin or member. Check sets, flight plans
+People sign in with Google and work in **workspaces** (teams) as owner, admin or member. Check sets, flyte plans
 and scores belong to a workspace. Details: [08-users-and-workspaces.md](../docs/architecture/08-users-and-workspaces.md).
 
 - **Workspace page** (`/workspace`, the avatar in the header): people and roles, invites (copy the link and
@@ -112,7 +113,7 @@ export PREFLYTE_KEY=pf_…                        # a key from the workspace pag
 # Is my key accepted?
 curl -s "$PREFLYTE_URL/api/me" -H "Authorization: Bearer $PREFLYTE_KEY"
 
-# Score one flight plan with the latest published version of the built-in starter checks
+# Score one flyte plan with the latest published version of the built-in starter checks
 curl -s "$PREFLYTE_URL/api/score" \
   -H "Authorization: Bearer $PREFLYTE_KEY" -H 'content-type: application/json' \
   -d '{
@@ -141,13 +142,13 @@ before the key is checked.
 
 ### `POST /api/score`
 
-| Field      | Meaning                                                                                                    |
-| ---------- | ---------------------------------------------------------------------------------------------------------- |
-| `rubricId` | Check set to score against. Omitted: the built-in starter checks (created on the first call).              |
-| `version`  | Published version number of its questions, or `"latest"` (default). Drafts are refused.                    |
-| `dryRun`   | `true`: return what would be scored per item instead of scoring. Works without a scoring key.              |
-| `title` …  | One flight plan at the top level: `title` (required), `body`, `kind`, `labels`, `parents` (nearest first). |
-| `items`    | Or up to 20 flight plans: `[{ externalId?, title, body, kind, labels, parents }]`.                         |
+| Field      | Meaning                                                                                                   |
+| ---------- | --------------------------------------------------------------------------------------------------------- |
+| `rubricId` | Check set to score against. Omitted: the built-in starter checks (created on the first call).             |
+| `version`  | Published version number of its questions, or `"latest"` (default). Drafts are refused.                   |
+| `dryRun`   | `true`: return what would be scored per item instead of scoring. Works without a scoring key.             |
+| `title` …  | One flyte plan at the top level: `title` (required), `body`, `kind`, `labels`, `parents` (nearest first). |
+| `items`    | Or up to 20 flyte plans: `[{ externalId?, title, body, kind, labels, parents }]`.                         |
 
 The response names the `rubricId`, the `version` actually used and `passScore`, then per item a
 0-100 `score`, `passed`, and a result per question. Errors are `{ "error": "…" }`: `400` bad input, `401` bad
@@ -157,7 +158,7 @@ key, `403` your role can't do that, `404` unknown version or another workspace's
 
 The app is one Node server plus Postgres. Whatever the host, it needs these secrets: `DATABASE_URL`,
 `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `INITIAL_OWNER_EMAILS`,
-`JEV_API_KEY` (plus `JEV_BASE_URL`/`JEV_PATH`/`JEV_MODEL` if not the defaults, and `API_KEYS` while legacy keys
+`JEV_API_KEY`, `ANTHROPIC_API_KEY` (plus `JEV_BASE_URL`/`JEV_PATH`/`JEV_MODEL` if not the defaults, and `API_KEYS` while legacy keys
 are still in use).
 
 **Google sign-in** needs an OAuth client in Google Cloud Console (APIs & Services → Credentials → Create
