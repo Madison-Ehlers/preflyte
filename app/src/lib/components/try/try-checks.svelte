@@ -82,12 +82,7 @@
 
 	const empty = $derived(words(text) < 3);
 	const fresh = $derived(scored?.key === askKey);
-	const scoredView = $derived(summarize(checks, scored?.result ?? null, { empty, fresh }));
-	// Lines added from a tip carry [guesses]; a plan can't clear for takeoff until they are filled in.
-	const guessesLeft = $derived(scoredView.state === 'done' && /\[[^\]\n]+\]/.test(text));
-	const result = $derived(
-		guessesLeft ? { ...scoredView, state: 'close' as const, passed: false } : scoredView
-	);
+	const result = $derived(summarize(checks, scored?.result ?? null, { empty, fresh }));
 	const focusId = $derived(hovered ?? pinned);
 	const focusCheck = $derived(result.checks.find((c) => c.def.id === focusId) ?? null);
 	const nextFix = $derived(
@@ -203,7 +198,7 @@
 		};
 	});
 
-	/** Add a tip's suggested lines under a heading for the check, and select the first [guess] to confirm. */
+	/** Add a tip's suggested lines under a heading for the check. */
 	async function applyTip(check: CheckView, add: string) {
 		sheet?.close();
 		if (!textarea) return;
@@ -215,9 +210,7 @@
 		if (!document.execCommand('insertText', false, lines)) text = text.slice(0, at) + lines;
 		await tick();
 		grow();
-		const m = /\[[^\]]+\]/.exec(text.slice(at));
-		if (m) textarea.setSelectionRange(at + m.index, at + m.index + m[0].length);
-		else textarea.setSelectionRange(text.length, text.length);
+		textarea.setSelectionRange(text.length, text.length);
 	}
 
 	async function copy() {
@@ -584,11 +577,7 @@
 							{/each}
 						</div>
 					{:else}
-						{#if guessesLeft}
-							<p>Fill in the [guesses] to clear for takeoff.</p>
-						{:else}
-							<p class="text-good">Every check passes.</p>
-						{/if}
+						<p class="text-good">Every check passes.</p>
 					{/if}
 				</div>
 			{/if}
@@ -604,8 +593,8 @@
 		style="bottom: calc({kbd}px + 0.75rem + env(safe-area-inset-bottom))"
 	>
 		<div
-			class="rounded-2xl border bg-popover/95 shadow-2xl backdrop-blur {result.state === 'done'
-				? 'border-good/50 bg-good/10'
+			class="rounded-2xl border bg-popover shadow-2xl {result.state === 'done'
+				? 'border-good/50'
 				: ''}"
 		>
 			<button class="flex w-full items-center gap-3 p-3 text-left" onclick={openSheet}>
@@ -616,9 +605,7 @@
 					{:else}
 						<span class="text-xs text-muted-foreground">
 							{status === 'scoring' ? 'Scoring…' : STATE_LABEL[result.state]}
-							{#if guessesLeft}
-								<span class="text-foreground"> · Fill in the [guesses]</span>
-							{:else if result.state !== 'empty' && result.checks.some(tipOf)}
+							{#if result.state !== 'empty' && result.checks.some(tipOf)}
 								<span class="text-foreground"> · Tap for tips</span>
 							{:else if tipStatus === 'loading'}
 								<span> · Getting tips…</span>
