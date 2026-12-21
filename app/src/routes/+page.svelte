@@ -72,7 +72,7 @@
 	<title>Preflyte · Cleared for takeoff</title>
 </svelte:head>
 
-<div class="relative isolate">
+<div class="relative isolate z-10">
 	<div class="hero-copy pt-10 pb-4 text-center">
 		<h1 class="text-4xl font-semibold tracking-tight sm:text-6xl">Cleared before takeoff.</h1>
 		<p class="mt-3 text-muted-foreground">
