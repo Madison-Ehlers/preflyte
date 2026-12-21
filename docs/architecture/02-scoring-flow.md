@@ -91,11 +91,27 @@ question per check and reads answers with the same `interpret()` as above. Nothi
 
 On the home page the panel sits on a runway of lights (`app/src/lib/components/runway/`), drawn from the same
 live result through the panel's `backdrop` snippet: one stretch of lights per check, green when it passes,
-amber when it fails, and a sweep down the runway when the flight plan passes. No scoring happens in the browser.
+amber when it fails, and a sweep down the runway when the flyte plan passes. No scoring happens in the browser.
+
+On phones (below the `lg` breakpoint) the ring, cards and detail box give way to a bar pinned to the bottom of
+the screen while the panel is in view: the score and one light per check, lifted above the keyboard by the
+visual viewport's height. Tapping it opens a sheet (a `<dialog>`) with each check's question, its answer, the
+tip and "Add a line for it". Nothing there depends on hover; card hover on desktop reacts to a mouse only.
 
 | Page                | Checks                                              | Endpoint                                                   |
 | ------------------- | --------------------------------------------------- | ---------------------------------------------------------- |
 | Home (`/`)          | The visitor's own, sent with the text               | `POST /api/check` (public, rate limited)                   |
 | Checks (`/rubrics`) | A workspace check set (`?set=`), read on the server | `POST /rubrics/:id/v/:version/try` (signed in, drafts too) |
 
-To score a flight plan and keep the result, use `POST /api/score`.
+## Tips for failing checks
+
+Once a score settles with failing checks, the panel asks `POST /api/tip` (public, rate limited, nothing stored) with
+the text and those checks, with no click needed. One Claude call (`claude-opus-5-5`, fast mode, low effort,
+structured output, `ANTHROPIC_API_KEY`) in `app/src/lib/server/tip.ts` returns per check what it looks for, a short
+tip specific to the plan, and 1 to 3 lines to add, with `[guesses]` for facts only the writer knows. **Add these
+lines** appends them under a heading for the check and selects the first guess to confirm (as an edit, so Ctrl+Z takes it back out); a plan with any `[guess]` left can't
+clear for takeoff; nothing changes
+unless the person clicks it. Desktop shows the tips under **How to pass** (and on a hovered failing card); phones
+show "Tap for tips" in the score bar and each tip in the checks sheet. The last tips stay up while newer ones load.
+
+To score a flyte plan and keep the result, use `POST /api/score`.

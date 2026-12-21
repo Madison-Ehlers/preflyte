@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Runway lights behind the home page's try-it: rows of edge and centre lights from far to near, one stretch
 	// per check (far = first). A stretch glows green when its check passes, amber when it fails, and dims while
-	// nothing is scored. When the flight plan passes, a blue sweep runs down the runway.
+	// nothing is scored. When the flyte plan passes, a blue sweep runs down the runway.
 	import type { CheckView, TryState } from '$lib/preflight';
 
 	let { checks, tryState }: { checks: CheckView[]; tryState: TryState } = $props();
