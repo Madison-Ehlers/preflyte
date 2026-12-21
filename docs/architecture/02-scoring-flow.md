@@ -93,6 +93,11 @@ On the home page the panel sits on a runway of lights (`app/src/lib/components/r
 live result through the panel's `backdrop` snippet: one stretch of lights per check, green when it passes,
 amber when it fails, and a sweep down the runway when the flyte plan passes. No scoring happens in the browser.
 
+On phones (below the `lg` breakpoint) the ring, cards and detail box give way to a bar pinned to the bottom of
+the screen while the panel is in view: the score and one light per check, lifted above the keyboard by the
+visual viewport's height. Tapping it opens a sheet (a `<dialog>`) with each check's question, its answer, the
+tip and "Add a line for it". Nothing there depends on hover; card hover on desktop reacts to a mouse only.
+
 | Page                | Checks                                              | Endpoint                                                   |
 | ------------------- | --------------------------------------------------- | ---------------------------------------------------------- |
 | Home (`/`)          | The visitor's own, sent with the text               | `POST /api/check` (public, rate limited)                   |
