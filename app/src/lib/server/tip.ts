@@ -10,7 +10,7 @@ const SYSTEM = `You coach people writing a "flyte plan": a ticket, prompt, task,
 
 - "wants": what the check looks for, in plain words, at most 12 words.
 - "tip": what this plan is missing for that check, at most 30 words. Specific to this plan's subject; quote its words where it helps. Never generic advice that would fit any plan.
-- "add": 1 to 3 short lines the writer could add to pass the check, each starting with "- ", in the writer's voice and about this plan's own subject. Where only the writer can know a fact, write a likely guess in [square brackets] for them to confirm or change. Don't repeat what the plan already says.
+- "add": 1 to 3 short lines the writer could add to pass the check, each starting with "- ", in the writer's voice and about this plan's own subject. Make them ready to use as written: fill in real, plausible specifics (names, numbers, commands, expected results) that fit this plan, never placeholders, brackets or "TBD". Don't repeat what the plan already says.
 
 Rules:
 - One entry per check given, with its id, in the same order.
