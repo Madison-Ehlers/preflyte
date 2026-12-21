@@ -109,7 +109,8 @@ Once a score settles with failing checks, the panel asks `POST /api/tip` (public
 the text and those checks, with no click needed. One Claude call (`claude-opus-5-5`, fast mode, low effort,
 structured output, `ANTHROPIC_API_KEY`) in `app/src/lib/server/tip.ts` returns per check what it looks for, a short
 tip specific to the plan, and 1 to 3 lines to add, with `[guesses]` for facts only the writer knows. **Add these
-lines** appends them under a heading for the check and selects the first guess to confirm; nothing changes
+lines** appends them under a heading for the check and selects the first guess to confirm (as an edit, so Ctrl+Z takes it back out); a plan with any `[guess]` left can't
+clear for takeoff; nothing changes
 unless the person clicks it. Desktop shows the tips under **How to pass** (and on a hovered failing card); phones
 show "Tap for tips" in the score bar and each tip in the checks sheet. The last tips stay up while newer ones load.
 
