@@ -24,7 +24,7 @@ When every required check passes and the score clears 70: **Cleared for takeoff 
 
 The page calls `POST /api/check`, which is public (no API key) so the page works signed out. It is limited to
 60 calls a minute per client and stores nothing. Without a scoring key it answers `503` and the page says
-scoring is not set up. **How do I pass this?** under the next failing check calls `POST /api/tip` (same limits),
+scoring is not set up. Tips for failing checks load on their own from `POST /api/tip` (same limits),
 which needs `ANTHROPIC_API_KEY`.
 
 Everything else needs you signed in (or a workspace API key). Locally, `/login` offers email + password: the

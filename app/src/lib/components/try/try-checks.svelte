@@ -138,39 +138,75 @@
 		textarea.setSelectionRange(text.length, text.length);
 	}
 
-	// A tip for one failing check at a time, from POST /api/tip. Dropped once that check passes.
-	let tip = $state<{
-		id: string;
-		/** The flyte plan the tip was made for. */
-		plan: string;
-		text: string;
-		status: 'loading' | 'done' | 'error';
-	} | null>(null);
-	const tipFor = $derived(
-		tip && result.checks.some((c) => c.def.id === tip?.id && !c.passed) ? tip : null
+	// Tips for the failing checks, asked for on their own once a score settles (POST /api/tip): what each
+	// check looks for, how this plan can pass it, and lines the person can choose to add. The last tips stay up
+	// while newer ones load.
+	type TipView = { wants: string; tip: string; add: string };
+	let tips = $state.raw<{ key: string; byId: Record<string, TipView> } | null>(null);
+	let tipStatus = $state<'idle' | 'loading' | 'error'>('idle');
+	let tipError = $state('');
+	const failing = $derived(
+		fresh && result.state !== 'empty' ? result.checks.filter((c) => !c.passed) : []
 	);
+	const tipKey = $derived(
+		JSON.stringify({ text, checks: failing.map((c) => [c.def.id, c.def.question]) })
+	);
+	const tipOf = (c: CheckView) => (c.passed ? null : (tips?.byId[c.def.id] ?? null));
 
-	async function explain(check: CheckView) {
-		const id = check.def.id;
-		const plan = text;
-		tip = { id, plan, text: '', status: 'loading' };
-		try {
-			const res = await fetch('/api/tip', {
-				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({
-					text: plan,
-					check: { label: check.def.label, question: check.def.question }
-				})
-			});
-			const body = (await res.json().catch(() => ({}))) as { tip?: string; error?: string };
-			if (tip?.id !== id) return;
-			tip = res.ok
-				? { id, plan, text: body.tip ?? '', status: 'done' }
-				: { id, plan, text: body.error ?? "Couldn't get a tip.", status: 'error' };
-		} catch {
-			if (tip?.id === id) tip = { id, plan, text: "Couldn't get a tip.", status: 'error' };
-		}
+	$effect(() => {
+		const key = tipKey;
+		const ask = { text, checks: failing };
+		if (!ask.checks.length || tips?.key === key) return;
+		const ctrl = new AbortController();
+		const run = async () => {
+			tipStatus = 'loading';
+			try {
+				const res = await fetch('/api/tip', {
+					method: 'POST',
+					headers: { 'content-type': 'application/json' },
+					signal: ctrl.signal,
+					body: JSON.stringify({
+						text: ask.text,
+						checks: ask.checks.map((c) => ({
+							id: c.def.id,
+							label: c.def.label,
+							question: c.def.question
+						}))
+					})
+				});
+				const body = (await res.json().catch(() => ({}))) as {
+					tips?: (TipView & { id: string })[];
+					error?: string;
+				};
+				if (!res.ok || !body.tips) throw new Error(body.error ?? "Couldn't get tips.");
+				tips = { key, byId: Object.fromEntries(body.tips.map((t) => [t.id, t])) };
+				tipStatus = 'idle';
+			} catch (e) {
+				if (ctrl.signal.aborted) return;
+				tipError = e instanceof Error ? e.message : "Couldn't get tips.";
+				tipStatus = 'error';
+			}
+		};
+		const timer = setTimeout(() => void run(), 600);
+		return () => {
+			clearTimeout(timer);
+			ctrl.abort();
+			if (tipStatus === 'loading') tipStatus = 'idle';
+		};
+	});
+
+	/** Add a tip's suggested lines under a heading for the check, and select the first [guess] to confirm. */
+	async function applyTip(check: CheckView, add: string) {
+		sheet?.close();
+		const at = text.replace(/\s+$/, '').length;
+		text = text.replace(/\s+$/, '') + `\n\n${check.def.label}:\n${add}`;
+		await tick();
+		grow();
+		if (!textarea) return;
+		textarea.focus();
+		const m = /\[[^\]]+\]/.exec(text.slice(at));
+		if (m) textarea.setSelectionRange(at + m.index, at + m.index + m[0].length);
+		else textarea.setSelectionRange(text.length, text.length);
 	}
 
 	async function copy() {
@@ -227,20 +263,8 @@
 	});
 
 	function openSheet() {
-		showCheck(nextFix?.def.id ?? result.checks[0]?.def.id ?? null);
+		open = nextFix?.def.id ?? result.checks[0]?.def.id ?? null;
 		sheet?.showModal();
-	}
-	/** Open a check in the sheet. A failing one gets its tip straight away, so nobody has to find a link. */
-	function showCheck(id: string | null) {
-		open = id;
-		const c = result.checks.find((x) => x.def.id === id);
-		if (
-			c &&
-			!c.passed &&
-			result.state !== 'empty' &&
-			(tipFor?.id !== c.def.id || tipFor.plan !== text)
-		)
-			void explain(c);
 	}
 	async function addLine(check: CheckView) {
 		sheet?.close();
@@ -264,6 +288,35 @@
 				: 'stroke-bad'
 	);
 </script>
+
+{#snippet tipBlock(c: CheckView, primary: boolean)}
+	{@const t = tipOf(c)}
+	{#if t}
+		<div class="flex flex-col gap-2">
+			<p class="text-xs text-muted-foreground">Looks for: {t.wants}</p>
+			<p class="leading-snug">{t.tip}</p>
+			{#if t.add}
+				<p
+					class="rounded-md bg-muted/60 px-2.5 py-2 text-xs leading-relaxed whitespace-pre-wrap text-muted-foreground"
+				>
+					{t.add}
+				</p>
+				<button
+					class={primary
+						? 'h-11 rounded-lg bg-primary font-semibold text-primary-foreground'
+						: 'self-start rounded-md border px-2.5 py-1 text-xs font-medium hover:bg-muted'}
+					onclick={() => applyTip(c, t.add)}
+				>
+					Add these lines
+				</button>
+			{/if}
+		</div>
+	{:else if tipStatus === 'loading'}
+		<p class="text-xs text-muted-foreground">Reading your flyte plan…</p>
+	{:else if tipStatus === 'error'}
+		<p class="text-xs text-bad">{tipError}</p>
+	{/if}
+{/snippet}
 
 {#snippet miniRing(size: string)}
 	<span class="relative grid shrink-0 place-items-center {size}">
@@ -494,6 +547,9 @@
 						<p class="mt-3 font-mono text-xs {c.passed ? 'text-good' : 'text-muted-foreground'}">
 							→ {result.state === 'empty' ? '…' : c.answer}
 						</p>
+						{#if result.state !== 'empty' && !c.passed}
+							<div class="mt-3 border-t pt-3">{@render tipBlock(c, false)}</div>
+						{/if}
 					{:else if status === 'error'}
 						<p class="text-bad">{errorText}</p>
 					{:else if !checks.length}
@@ -501,26 +557,19 @@
 					{:else if result.state === 'empty'}
 						<p class="text-muted-foreground">Hover a check to see what Preflyte asks.</p>
 					{:else if nextFix}
-						<p class="text-muted-foreground">Next</p>
-						<button class="mt-1 text-left font-medium hover:underline" onclick={() => fix(nextFix)}>
-							Add what answers “{nextFix.def.label}” <span class="text-muted-foreground">↵</span>
-						</button>
-						{#if tipFor?.id === nextFix.def.id}
-							<p
-								class="mt-3 leading-relaxed whitespace-pre-line {tipFor.status === 'error'
-									? 'text-bad'
-									: 'text-muted-foreground'}"
-							>
-								{tipFor.status === 'loading' ? 'Reading your flyte plan…' : tipFor.text}
-							</p>
-						{:else}
-							<button
-								class="mt-3 block text-left text-xs text-muted-foreground hover:text-foreground hover:underline"
-								onclick={() => explain(nextFix)}
-							>
-								How do I pass this?
-							</button>
-						{/if}
+						<p class="text-xs tracking-wide text-muted-foreground uppercase">How to pass</p>
+						<div class="mt-3 flex flex-col gap-4">
+							{#each [...result.checks]
+								.filter((c) => !c.passed)
+								.sort((x, y) => Number(y.def.required) - Number(x.def.required)) as c (c.def.id)}
+								<div>
+									<p class="mb-1.5 flex items-center gap-2 font-medium">
+										<span class="size-2 rounded-full {tone(c)}"></span>{c.def.label}
+									</p>
+									{@render tipBlock(c, false)}
+								</div>
+							{/each}
+						</div>
 					{:else}
 						<p class="text-good">Every check passes.</p>
 					{/if}
@@ -550,6 +599,9 @@
 					{:else}
 						<span class="text-xs text-muted-foreground">
 							{status === 'scoring' ? 'Scoring…' : STATE_LABEL[result.state]}
+							{#if result.state !== 'empty' && result.checks.some(tipOf)}
+								<span class="text-foreground"> · Tap for tips</span>
+							{/if}
 						</span>
 					{/if}
 					{@render lights()}
@@ -607,7 +659,7 @@
 				<button
 					class="flex h-14 w-full items-center justify-between gap-2 px-3.5 text-left"
 					aria-expanded={open === c.def.id}
-					onclick={() => showCheck(open === c.def.id ? null : c.def.id)}
+					onclick={() => (open = open === c.def.id ? null : c.def.id)}
 				>
 					<span class="flex items-center gap-2.5 font-medium">
 						<span class="size-2.5 rounded-full {tone(c)}"></span>{c.def.label}
@@ -625,29 +677,12 @@
 							</p>
 						{/if}
 						{#if result.state !== 'empty' && !c.passed}
-							{#if tipFor?.id === c.def.id}
-								<p
-									class="rounded-lg bg-background p-3 leading-relaxed whitespace-pre-line {tipFor.status ===
-									'error'
-										? 'text-bad'
-										: 'text-muted-foreground'}"
-								>
-									{tipFor.status === 'loading' ? 'Reading your flyte plan…' : tipFor.text}
-								</p>
-							{:else}
-								<button
-									class="self-start py-1 text-muted-foreground underline"
-									onclick={() => explain(c)}
-								>
-									How do I pass this?
+							{@render tipBlock(c, true)}
+							{#if !tipOf(c)?.add}
+								<button class="h-11 rounded-lg border font-semibold" onclick={() => addLine(c)}>
+									Add a line for it
 								</button>
 							{/if}
-							<button
-								class="h-11 rounded-lg bg-primary font-semibold text-primary-foreground"
-								onclick={() => addLine(c)}
-							>
-								Add a line for it
-							</button>
 						{/if}
 					</div>
 				{/if}
