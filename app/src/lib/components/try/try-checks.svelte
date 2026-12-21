@@ -82,7 +82,12 @@
 
 	const empty = $derived(words(text) < 3);
 	const fresh = $derived(scored?.key === askKey);
-	const result = $derived(summarize(checks, scored?.result ?? null, { empty, fresh }));
+	const scoredView = $derived(summarize(checks, scored?.result ?? null, { empty, fresh }));
+	// Lines added from a tip carry [guesses]; a plan can't clear for takeoff until they are filled in.
+	const guessesLeft = $derived(scoredView.state === 'done' && /\[[^\]\n]+\]/.test(text));
+	const result = $derived(
+		guessesLeft ? { ...scoredView, state: 'close' as const, passed: false } : scoredView
+	);
 	const focusId = $derived(hovered ?? pinned);
 	const focusCheck = $derived(result.checks.find((c) => c.def.id === focusId) ?? null);
 	const nextFix = $derived(
@@ -152,6 +157,8 @@
 		JSON.stringify({ text, checks: failing.map((c) => [c.def.id, c.def.question]) })
 	);
 	const tipOf = (c: CheckView) => (c.passed ? null : (tips?.byId[c.def.id] ?? null));
+	/** The tips on screen were made for an older version of the plan. */
+	const tipsStale = $derived(!!tips && tips.key !== tipKey);
 
 	$effect(() => {
 		const key = tipKey;
@@ -185,6 +192,7 @@
 				if (ctrl.signal.aborted) return;
 				tipError = e instanceof Error ? e.message : "Couldn't get tips.";
 				tipStatus = 'error';
+				tips = null;
 			}
 		};
 		const timer = setTimeout(() => void run(), 600);
@@ -198,12 +206,15 @@
 	/** Add a tip's suggested lines under a heading for the check, and select the first [guess] to confirm. */
 	async function applyTip(check: CheckView, add: string) {
 		sheet?.close();
+		if (!textarea) return;
 		const at = text.replace(/\s+$/, '').length;
-		text = text.replace(/\s+$/, '') + `\n\n${check.def.label}:\n${add}`;
+		const lines = `\n\n${check.def.label}:\n${add}`;
+		// Insert as an edit, so Ctrl+Z takes the lines back out. execCommand fires the input event bind:value reads.
+		textarea.focus();
+		textarea.setSelectionRange(at, text.length);
+		if (!document.execCommand('insertText', false, lines)) text = text.slice(0, at) + lines;
 		await tick();
 		grow();
-		if (!textarea) return;
-		textarea.focus();
 		const m = /\[[^\]]+\]/.exec(text.slice(at));
 		if (m) textarea.setSelectionRange(at + m.index, at + m.index + m[0].length);
 		else textarea.setSelectionRange(text.length, text.length);
@@ -292,19 +303,21 @@
 {#snippet tipBlock(c: CheckView, primary: boolean)}
 	{@const t = tipOf(c)}
 	{#if t}
-		<div class="flex flex-col gap-2">
-			<p class="text-xs text-muted-foreground">Looks for: {t.wants}</p>
+		<div class="flex flex-col gap-2 transition-opacity {tipsStale ? 'opacity-50' : ''}">
+			<p class="text-xs text-muted-foreground">
+				Looks for: {t.wants}{#if tipsStale}<span> · Updating…</span>{/if}
+			</p>
 			<p class="leading-snug">{t.tip}</p>
 			{#if t.add}
 				<p
-					class="rounded-md bg-muted/60 px-2.5 py-2 text-xs leading-relaxed whitespace-pre-wrap text-muted-foreground"
+					class="rounded-md bg-muted/60 px-2.5 py-2 text-sm leading-relaxed whitespace-pre-wrap text-foreground/80"
 				>
 					{t.add}
 				</p>
 				<button
 					class={primary
 						? 'h-11 rounded-lg bg-primary font-semibold text-primary-foreground'
-						: 'self-start rounded-md border px-2.5 py-1 text-xs font-medium hover:bg-muted'}
+						: 'h-8 self-start rounded-md border bg-muted/40 px-3 text-sm font-medium hover:bg-muted'}
 					onclick={() => applyTip(c, t.add)}
 				>
 					Add these lines
@@ -571,7 +584,11 @@
 							{/each}
 						</div>
 					{:else}
-						<p class="text-good">Every check passes.</p>
+						{#if guessesLeft}
+							<p>Fill in the [guesses] to clear for takeoff.</p>
+						{:else}
+							<p class="text-good">Every check passes.</p>
+						{/if}
 					{/if}
 				</div>
 			{/if}
@@ -599,8 +616,12 @@
 					{:else}
 						<span class="text-xs text-muted-foreground">
 							{status === 'scoring' ? 'Scoring…' : STATE_LABEL[result.state]}
-							{#if result.state !== 'empty' && result.checks.some(tipOf)}
+							{#if guessesLeft}
+								<span class="text-foreground"> · Fill in the [guesses]</span>
+							{:else if result.state !== 'empty' && result.checks.some(tipOf)}
 								<span class="text-foreground"> · Tap for tips</span>
+							{:else if tipStatus === 'loading'}
+								<span> · Getting tips…</span>
 							{/if}
 						</span>
 					{/if}
