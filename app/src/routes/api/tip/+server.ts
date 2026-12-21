@@ -25,8 +25,10 @@ export const POST: RequestHandler = async ({ request, getClientAddress }) => {
 		try {
 			tip = await explainCheck(client, parsed);
 		} catch (e) {
-			if (e instanceof Anthropic.APIError)
+			if (e instanceof Anthropic.APIError) {
+				console.error('tip: Claude API error', e.status, e.message);
 				throw new RubricError("Couldn't get a tip. Try again.", 502);
+			}
 			throw e;
 		}
 		if (!tip) throw new RubricError("Couldn't get a tip for this one.", 502);
