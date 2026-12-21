@@ -103,12 +103,14 @@ tip and "Add a line for it". Nothing there depends on hover; card hover on deskt
 | Home (`/`)          | The visitor's own, sent with the text               | `POST /api/check` (public, rate limited)                   |
 | Checks (`/rubrics`) | A workspace check set (`?set=`), read on the server | `POST /rubrics/:id/v/:version/try` (signed in, drafts too) |
 
-## Tips for a failing check
+## Tips for failing checks
 
-Under the next failing check, **How do I pass this?** asks `POST /api/tip` (public, rate limited, nothing stored)
-with the text and that one check. It calls Claude (`claude-opus-5-5`, low effort, `ANTHROPIC_API_KEY`) through
-`app/src/lib/server/tip.ts`, which reads the flyte plan and suggests the details it is missing for that check,
-specific to the plan, without rewriting it. One check at a time; the tip goes away once that check passes. Both pages use it. On phones the
-checks sheet asks for the tip as soon as a failing check is opened (again if the plan changed since), with no link to find.
+Once a score settles with failing checks, the panel asks `POST /api/tip` (public, rate limited, nothing stored) with
+the text and those checks, with no click needed. One Claude call (`claude-opus-5-5`, fast mode, low effort,
+structured output, `ANTHROPIC_API_KEY`) in `app/src/lib/server/tip.ts` returns per check what it looks for, a short
+tip specific to the plan, and 1 to 3 lines to add, with `[guesses]` for facts only the writer knows. **Add these
+lines** appends them under a heading for the check and selects the first guess to confirm; nothing changes
+unless the person clicks it. Desktop shows the tips under **How to pass** (and on a hovered failing card); phones
+show "Tap for tips" in the score bar and each tip in the checks sheet. The last tips stay up while newer ones load.
 
 To score a flyte plan and keep the result, use `POST /api/score`.
