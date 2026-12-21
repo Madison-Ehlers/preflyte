@@ -192,13 +192,99 @@
 	}
 
 	const pct = (v: number) => `${Math.round(v * 100)}%`;
+
+	// Phones: a bar with the score rides above the keyboard while the panel is on screen, and opens a sheet
+	// with each check. The visual viewport shrinks when the keyboard opens; `kbd` lifts the bar by that much.
+	let panel: HTMLDivElement | undefined = $state();
+	let sheet: HTMLDialogElement | undefined = $state();
+	let inView = $state(false);
+	let kbd = $state(0);
+	let open = $state<string | null>(null);
+
+	$effect(() => {
+		if (!panel) return;
+		const io = new IntersectionObserver(([e]) => (inView = e.isIntersecting));
+		io.observe(panel);
+		return () => io.disconnect();
+	});
+	$effect(() => {
+		const vv = window.visualViewport;
+		if (!vv) return;
+		const on = () => (kbd = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)));
+		vv.addEventListener('resize', on);
+		vv.addEventListener('scroll', on);
+		return () => {
+			vv.removeEventListener('resize', on);
+			vv.removeEventListener('scroll', on);
+		};
+	});
+
+	function openSheet() {
+		open = nextFix?.def.id ?? result.checks[0]?.def.id ?? null;
+		sheet?.showModal();
+	}
+	async function addLine(check: CheckView) {
+		sheet?.close();
+		await tick();
+		await fix(check);
+	}
+
+	const tone = (c: CheckView) =>
+		result.state === 'empty'
+			? 'bg-muted-foreground/30'
+			: c.passed
+				? 'bg-good'
+				: c.def.required
+					? 'bg-bad'
+					: 'bg-amber';
+	const ringStroke = $derived(
+		result.state === 'done'
+			? 'stroke-good'
+			: result.state === 'close'
+				? 'stroke-amber'
+				: 'stroke-bad'
+	);
 </script>
+
+{#snippet miniRing(size: string)}
+	<span class="relative grid shrink-0 place-items-center {size}">
+		<svg viewBox="0 0 120 120" class="absolute inset-0 -rotate-90">
+			<circle cx="60" cy="60" r={R} class="fill-none stroke-muted" stroke-width="12" />
+			<circle
+				cx="60"
+				cy="60"
+				r={R}
+				class="fill-none ring {ringStroke}"
+				stroke-width="12"
+				stroke-linecap="round"
+				stroke-dasharray="{(result.score / 100) * C} {C}"
+			/>
+		</svg>
+		<span
+			class="text-sm font-semibold tabular-nums {fresh || result.state === 'empty'
+				? ''
+				: 'opacity-40'}"
+		>
+			{result.score}
+		</span>
+	</span>
+{/snippet}
+
+{#snippet lights()}
+	<span class="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+		{#each result.checks as c (c.def.id)}
+			<span class="flex items-center gap-1.5">
+				<span class="size-2 rounded-full {tone(c)}"></span>{c.def.label}
+			</span>
+		{/each}
+	</span>
+{/snippet}
 
 <svelte:window onpointermove={spotlight} />
 <div bind:this={glow} class="spotlight pointer-events-none fixed inset-0 -z-10"></div>
 {@render backdrop?.(result)}
 
-<div class="relative pb-16">
+<div bind:this={panel} class="relative pb-16 max-lg:pb-28">
 	<div class="relative mx-auto grid max-w-5xl gap-10 pt-6 lg:grid-cols-[1fr_20rem]">
 		<!-- Flyte plan -->
 		<section>
@@ -243,7 +329,7 @@
 			<!-- Done -->
 			{#if result.state === 'done'}
 				<div
-					class="done mt-8 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-good/40 bg-good/10 px-6 py-5"
+					class="done mt-8 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-good/40 bg-good/10 px-6 py-5 max-lg:hidden"
 				>
 					<p class="text-2xl font-semibold tracking-tight sm:text-3xl">
 						Cleared for takeoff <span class="plane inline-block">✈️</span>
@@ -262,8 +348,8 @@
 		<aside class="flex flex-col gap-6">
 			<!-- svelte-ignore a11y_no_static_element_interactions -->
 			<div
-				class="relative mx-auto"
-				onpointerenter={() => (ringHover = true)}
+				class="relative mx-auto max-lg:hidden"
+				onpointerenter={(e) => e.pointerType === 'mouse' && (ringHover = true)}
 				onpointerleave={() => (ringHover = false)}
 			>
 				<svg viewBox="0 0 120 120" class="size-44 -rotate-90">
@@ -319,13 +405,13 @@
 				{/if}
 			</div>
 
-			<div class="grid gap-2">
+			<div class="grid gap-2 max-lg:hidden">
 				{#each result.checks as c (c.def.id)}
 					<button
 						class="card group relative overflow-hidden rounded-lg border bg-card/90 p-3 text-left backdrop-blur transition-[transform,border-color] duration-150 ease-out
 							{focusId === c.def.id ? 'border-foreground/40' : ''}"
 						onpointermove={tilt}
-						onpointerenter={() => (hovered = c.def.id)}
+						onpointerenter={(e) => e.pointerType === 'mouse' && (hovered = c.def.id)}
 						onpointerleave={(e) => {
 							untilt(e);
 							hovered = null;
@@ -366,7 +452,7 @@
 			{#if !hideDetail}
 				<!-- Detail: the question behind the hovered card, or the next thing to fix -->
 				<div
-					class="min-h-36 rounded-lg border border-dashed bg-background/70 p-4 text-sm backdrop-blur"
+					class="min-h-36 rounded-lg border border-dashed bg-background/70 p-4 text-sm backdrop-blur max-lg:hidden"
 				>
 					{#if focusCheck}
 						{@const c = focusCheck}
@@ -425,6 +511,134 @@
 		</aside>
 	</div>
 </div>
+
+<!-- Phones: the cockpit bar, and the sheet it opens -->
+{#if inView}
+	<div
+		class="cockpit fixed inset-x-3 z-30 lg:hidden"
+		style="bottom: calc({kbd}px + 0.75rem + env(safe-area-inset-bottom))"
+	>
+		<div
+			class="rounded-2xl border bg-popover/95 shadow-2xl backdrop-blur {result.state === 'done'
+				? 'border-good/50 bg-good/10'
+				: ''}"
+		>
+			<button class="flex w-full items-center gap-3 p-3 text-left" onclick={openSheet}>
+				{@render miniRing('size-11')}
+				<span class="flex min-w-0 flex-1 flex-col gap-1">
+					{#if result.state === 'done'}
+						<span class="text-lg font-semibold tracking-tight">Cleared for takeoff ✈️</span>
+					{:else}
+						<span class="text-xs text-muted-foreground">
+							{status === 'scoring' ? 'Scoring…' : STATE_LABEL[result.state]}
+						</span>
+					{/if}
+					{@render lights()}
+				</span>
+				<span class="sr-only">Show checks</span>
+				<svg
+					viewBox="0 0 24 24"
+					class="size-5 shrink-0 fill-none stroke-muted-foreground"
+					stroke-width="2"
+					stroke-linecap="round"
+					aria-hidden="true"
+				>
+					<path d="M6 15l6-6 6 6" />
+				</svg>
+			</button>
+			{#if result.state === 'done'}
+				<div class="px-3 pb-3">
+					<button
+						class="h-11 w-full rounded-lg bg-good text-sm font-semibold text-black"
+						onclick={copy}
+					>
+						{copied ? 'Copied' : 'Copy flyte plan'}
+					</button>
+				</div>
+			{/if}
+		</div>
+	</div>
+{/if}
+
+<dialog
+	bind:this={sheet}
+	aria-label="Checks"
+	class="sheet m-0 mt-auto max-h-[85svh] w-full max-w-none rounded-t-2xl border-t bg-popover p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-foreground backdrop:bg-black/60 lg:hidden"
+	onclick={(e) => e.target === sheet && sheet?.close()}
+>
+	<div class="mx-auto mb-4 h-1.5 w-10 rounded-full bg-muted"></div>
+	<div class="flex items-center gap-3">
+		{@render miniRing('size-14')}
+		<div>
+			<p class="text-lg font-semibold">
+				{result.state === 'done' ? 'Cleared for takeoff ✈️' : STATE_LABEL[result.state]}
+			</p>
+			<p class="text-xs text-muted-foreground">
+				Passes at {passScore}, and every required check must pass.
+			</p>
+		</div>
+	</div>
+	<div class="mt-4 grid gap-2">
+		{#each result.checks as c (c.def.id)}
+			<div
+				class="rounded-xl border bg-card {open === c.def.id && !c.passed && result.state !== 'empty'
+					? 'border-bad/60'
+					: ''}"
+			>
+				<button
+					class="flex h-14 w-full items-center justify-between gap-2 px-3.5 text-left"
+					aria-expanded={open === c.def.id}
+					onclick={() => (open = open === c.def.id ? null : c.def.id)}
+				>
+					<span class="flex items-center gap-2.5 font-medium">
+						<span class="size-2.5 rounded-full {tone(c)}"></span>{c.def.label}
+					</span>
+					<span class="text-xs text-muted-foreground">
+						{result.state === 'empty' ? '' : c.passed ? 'Passes' : 'Not yet'}
+					</span>
+				</button>
+				{#if open === c.def.id}
+					<div class="flex flex-col gap-3 px-3.5 pb-3.5 text-sm">
+						<p class="leading-snug text-muted-foreground">“{c.def.question}”</p>
+						{#if result.state !== 'empty'}
+							<p class="text-xs text-muted-foreground">
+								{c.def.required ? 'Required · ' : ''}passes at {c.def.threshold} · now {c.answer}
+							</p>
+						{/if}
+						{#if result.state !== 'empty' && !c.passed}
+							{#if tipFor?.id === c.def.id}
+								<p
+									class="rounded-lg bg-background p-3 leading-relaxed whitespace-pre-line {tipFor.status ===
+									'error'
+										? 'text-bad'
+										: 'text-muted-foreground'}"
+								>
+									{tipFor.status === 'loading' ? 'Thinking…' : tipFor.text}
+								</p>
+							{:else}
+								<button
+									class="self-start py-1 text-muted-foreground underline"
+									onclick={() => explain(c)}
+								>
+									How do I pass this?
+								</button>
+							{/if}
+							<button
+								class="h-11 rounded-lg bg-primary font-semibold text-primary-foreground"
+								onclick={() => addLine(c)}
+							>
+								Add a line for it
+							</button>
+						{/if}
+					</div>
+				{/if}
+			</div>
+		{/each}
+	</div>
+	{#if status === 'error'}
+		<p class="mt-3 text-sm text-bad">{errorText}</p>
+	{/if}
+</dialog>
 
 <style>
 	.spotlight {
@@ -486,6 +700,9 @@
 	.pop {
 		animation: pop 120ms ease-out;
 	}
+	.sheet[open] {
+		animation: rise 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
 	.done {
 		animation: rise 400ms cubic-bezier(0.2, 0.8, 0.2, 1);
 	}
@@ -513,7 +730,8 @@
 	@media (prefers-reduced-motion: reduce) {
 		.done,
 		.plane,
-		.pop {
+		.pop,
+		.sheet[open] {
 			animation: none;
 		}
 	}
