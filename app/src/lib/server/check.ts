@@ -14,7 +14,8 @@ import type { CheckDef } from '$lib/preflight';
 import type { JevRequest, JevResponse } from './jev';
 import { interpret } from './scoring';
 
-export const LIMITS = { text: 6000, checks: 8, question: 300, label: 40, lines: 60 };
+/** `text` is for the pages; `plan` is for agents, whose plans run longer. */
+export const LIMITS = { text: 6000, plan: 24_000, checks: 8, question: 300, label: 40, lines: 60 };
 
 /** Lines worth pointing at, with their offsets in the text. */
 export function textLines(text: string) {

@@ -6,14 +6,14 @@ This file is the _how to write code_ side.
 ## Who is calling: decided once, in `hooks.server.ts`
 
 1. `hooks.server.ts` is the only place that reads credentials. It runs two handles in `sequence`:
-   - **authenticate**: API key (workspace `pf_` key or legacy `API_KEYS`) on `/api/*`, otherwise the Better
+   - **authenticate**: API key (workspace `pf_` key or legacy `API_KEYS`) on `/api/*` and `/mcp`, otherwise the Better
      Auth session cookie. It fills `event.locals` (`user`, `session`, `workspaceId`, `role`, `via`,
      `apiKeyName`) and hands `/api/auth/*` to Better Auth (`svelteKitHandler`).
    - **authorize**: public routes pass; everything else needs a workspace (401 JSON for `/api`, redirect to
      `/login` for pages).
 2. **Decide on `event.route.id`, not `event.url.pathname`.** Encoded paths (`/%61pi/…`) can slip past string
    checks on the pathname; the route id is what SvelteKit actually runs.
-3. A wrong API key is a 401. It never falls back to a cookie session.
+3. A wrong API key is a 401. It never falls back to a cookie session. `/mcp` ignores cookies altogether.
 
 ## Check again where the data is used
 
@@ -49,7 +49,8 @@ what)` (may they do it). The hook is the front door; the guard is the lock on ea
 
 13. Keys are created by admins in the app, shown once, stored hashed, and act as admin in one workspace.
     Name them after who uses them. Revoke instead of sharing.
-14. Accept keys only in headers (`Authorization: Bearer`, `X-API-Key`), never in URLs, and only on `/api/*`.
+14. Accept keys only in headers (`Authorization: Bearer`, `X-API-Key`), never in URLs, and only on `/api/*` and
+    `/mcp`.
 
 ## Redirects and input
 

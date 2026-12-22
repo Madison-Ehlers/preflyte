@@ -9,16 +9,16 @@
 | 5   | Database           | Postgres 17 in Docker, Drizzle ORM                                                                                            | **v0 now**                            | Rubrics, versions, questions, items, score runs, answers                                                           |
 | 6   | Question library   | `app/src/lib/library.ts`                                                                                                      | **v0 now**                            | Our curated, well-worded "done" questions customers start from                                                     |
 | 7   | Tracker connectors | `app/src/lib/server/trackers/*`                                                                                               | later                                 | Fetch an item, its parents and children. GitHub Issues first (sub-issues, milestones); Linear/Jira after           |
-| 8   | MCP server         | MCP TypeScript SDK, thin wrapper over the API                                                                                 | later                                 | Tools the customer's AI client calls (below)                                                                       |
+| 8   | MCP server         | MCP TypeScript SDK, `POST /mcp` in the app                                                                                    | now                                   | Tools the customer's AI client calls (below)                                                                       |
 | 9   | Auth / workspaces  | Better Auth: GitHub sign-in, workspaces, roles, workspace API keys ([08-users-and-workspaces.md](08-users-and-workspaces.md)) | now                                   | Who the customer is, which rubrics and tracker credentials are theirs                                              |
 
-## Planned MCP tools (component 8)
+## MCP tools (component 8)
 
-The MCP server holds no logic; each tool is one API call.
+Built: `check_plan` and `list_check_sets`, see [10-mcp-server.md](10-mcp-server.md). Planned, once trackers are
+connected:
 
 | Tool               | Input                                             | Output                                                               |
 | ------------------ | ------------------------------------------------- | -------------------------------------------------------------------- |
-| `list_rubrics`     | –                                                 | Rubrics and their published versions                                 |
 | `score_item`       | item ref (e.g. `owner/repo#123`), optional rubric | Score, pass/fail, per-question answers with reasons                  |
 | `score_items`      | list of refs, or a query (milestone, epic, label) | One result per item, plus a summary                                  |
 | `get_score`        | item ref                                          | Latest stored result, without re-scoring                             |

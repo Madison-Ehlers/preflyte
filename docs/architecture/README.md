@@ -15,12 +15,13 @@ AI agent or a person starts on it.
 | [06-decisions.md](06-decisions.md)                       | Decisions made so far, guesses to confirm, and open questions                        |
 | [07-api-access.md](07-api-access.md)                     | Static API keys protecting the deployed app (v0, being replaced)                     |
 | [08-users-and-workspaces.md](08-users-and-workspaces.md) | Google sign-in, workspaces, roles, invites and workspace API keys                    |
+| [10-mcp-server.md](10-mcp-server.md)                     | Checking a flyte plan from Claude Code, Codex, Cursor and other agents               |
 
 ## One-minute overview
 
 ```mermaid
 flowchart LR
-  user[Customer's AI client<br/>Claude, Cursor, ...] -- MCP --> mcp[Preflyte MCP server<br/>later]
+  user[Customer's AI client<br/>Claude, Cursor, ...] -- MCP --> mcp[Preflyte MCP server]
   mcp -- HTTPS --> api[Preflyte API<br/>SvelteKit server routes]
   web[Preflyte web app<br/>SvelteKit + shadcn-svelte] --> api
   api -- fetch item + parents --> tracker[(Tracker<br/>GitHub Issues first)]
