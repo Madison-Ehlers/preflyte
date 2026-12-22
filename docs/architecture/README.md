@@ -16,6 +16,7 @@ AI agent or a person starts on it.
 | [07-api-access.md](07-api-access.md)                     | Static API keys protecting the deployed app (v0, being replaced)                                          |
 | [08-users-and-workspaces.md](08-users-and-workspaces.md) | Google sign-in, workspaces, roles, invites and workspace API keys                                         |
 | [09-agent-integrations.md](09-agent-integrations.md)     | Report: hooks, widgets, plugins and agents for Claude Code, Codex, Cursor, Claude and ChatGPT (not built) |
+| [11-check-experiment.md](11-check-experiment.md)         | Report: which check questions lead to better builds (3 new checks tested, nothing changed)                |
 
 ## One-minute overview
 
