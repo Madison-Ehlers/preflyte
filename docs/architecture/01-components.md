@@ -14,7 +14,8 @@
 
 ## Planned MCP tools (component 8)
 
-The MCP server holds no logic; each tool is one API call.
+The MCP server holds no logic; each tool is one API call. How it reaches people (plugins, hooks, widgets, sign-in):
+[09-agent-integrations.md](09-agent-integrations.md).
 
 | Tool               | Input                                             | Output                                                               |
 | ------------------ | ------------------------------------------------- | -------------------------------------------------------------------- |
