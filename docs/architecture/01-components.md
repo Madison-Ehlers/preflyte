@@ -14,8 +14,8 @@
 
 ## MCP tools (component 8)
 
-Built: `check_plan` and `list_check_sets`, see [10-mcp-server.md](10-mcp-server.md). Planned, once trackers are
-connected:
+Built: `check_plan` and `list_check_sets`, see [10-mcp-server.md](10-mcp-server.md). How it reaches people (plugins,
+hooks, widgets, sign-in): [09-agent-integrations.md](09-agent-integrations.md). Planned, once trackers are connected:
 
 | Tool               | Input                                             | Output                                                               |
 | ------------------ | ------------------------------------------------- | -------------------------------------------------------------------- |
