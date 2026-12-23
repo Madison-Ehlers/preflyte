@@ -83,15 +83,18 @@ describe('the server for coding agents', () => {
 		expect(r.structuredContent).toMatchObject({ passed: false, check_set: 'Starter check' });
 		expect(r.content[0].text).toContain('Not cleared for takeoff yet.');
 		expect(r.content[0].text).toContain('✗ Verifiable');
+		expect(r.content[0].text).toContain("Don't guess the answers");
 		expect(r.content[0].text).toContain('Closest line: "Done when invoices.csv downloads"');
 		expect(listRubrics).not.toHaveBeenCalled();
 	});
 
-	it('clears a plan that passes', async () => {
+	it('clears a plan that passes, and still asks for a sign-off', async () => {
 		jev.mockResolvedValue({ answers: { c0: { noul: 1 }, c1: { noul: 1 }, c2: { noul: 1 } } });
 		const r = await call(anyone(), 'check_plan', { plan });
 		expect(r.structuredContent).toMatchObject({ passed: true, score: 100 });
 		expect(r.content[0].text).toContain('Cleared for takeoff ✈️');
+		expect(r.content[0].text).toContain('wait for their sign-off');
+		expect(r.structuredContent!.next_step).toContain('wait for their sign-off');
 	});
 
 	it("uses the workspace's oldest published check set, or the one asked for", async () => {

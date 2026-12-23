@@ -24,7 +24,15 @@ import { STARTER_CHECK_NAME } from './starter';
 export type McpCaller = { workspaceId?: string; address: string };
 
 const INSTRUCTIONS = `Preflyte checks that a flyte plan (a ticket, prompt, task, bug, product ask or implementation plan) is well scoped, with a testable definition of done, before anyone starts it.
-Call check_plan before starting work of any size, or when the person asks for a pre-flyte check. If it isn't cleared, tell the person what is missing, suggest wording that fits their project, and let them decide: fix it and check again, or carry on anyway.`;
+Call check_plan before starting work of any size, or when the person asks for a pre-flyte check. A person signs off on every flyte plan before work starts. Passing the checks is not a sign-off, and a pass doesn't mean the facts are right: only the person knows that. Don't change the plan to get a pass without showing them what changed.`;
+
+/** Said with every result, because some tools show the agent only the structured part. */
+const NEXT_STEP = {
+	passed:
+		'Show the person the full plan and wait for their sign-off before starting. Point out anything you added that they did not say.',
+	failed:
+		"Ask the person about each failing check. Don't guess the answers. Then check again, or carry on if they say so."
+};
 
 const checkSetShape = z.object({ id: z.string(), name: z.string(), description: z.string() });
 
@@ -33,6 +41,7 @@ const planResultShape = z.object({
 	score: z.number(),
 	pass_score: z.number(),
 	check_set: z.string(),
+	next_step: z.string(),
 	checks: z.array(
 		z.object({
 			name: z.string(),
@@ -93,6 +102,7 @@ async function checkPlan(caller: McpCaller, plan: string, checkSet?: string): Pr
 		score: result.score,
 		pass_score: passScore,
 		check_set: name,
+		next_step: result.passed ? NEXT_STEP.passed : NEXT_STEP.failed,
 		checks: result.checks.map((c, i) => ({
 			name: defs[i].label,
 			question: defs[i].question,
@@ -116,11 +126,7 @@ export function planText(r: PlanResult) {
 		);
 		if (!c.passed && c.closest_line) lines.push(`  Closest line: "${c.closest_line}"`);
 	}
-	if (!r.passed)
-		lines.push(
-			'',
-			'Tell the person what is missing. They can fix it and check again, or carry on.'
-		);
+	lines.push('', `Next: ${r.next_step}`);
 	return lines.join('\n');
 }
 
