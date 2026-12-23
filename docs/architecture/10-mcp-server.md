@@ -25,8 +25,8 @@ Then ask: "Check this plan with Preflyte."
 ## How it behaves
 
 - **It tells, it doesn't block.** The agent asks the person about what is missing; they answer or carry on.
-- **A person signs off.** Every result ends with a next step: on a pass, show the person the plan and wait for
-  their sign-off; on a fail, ask them and don't guess. This is an instruction the agent should follow, not a lock.
+- **People step in when a check fails.** A pass just says everything passed. On a fail the agent is told to ask the
+  person, not guess, and to show them any change it makes. This is an instruction, not a lock.
 - **No tips tool.** The agent knows the project, so it can ask the right question, at no Claude cost for us.
 - **Nothing is stored.** `/api/score` is still the way to keep a result.
 - **Who is calling** is decided in `hooks.server.ts`, as for `/api/*`, except that cookies are ignored. A wrong
@@ -36,9 +36,7 @@ Then ask: "Check this plan with Preflyte."
 
 ## Not here yet
 
-- A sign-off Preflyte can enforce or record: who approved which version of the plan. That needs sign-in, plus a
-  hook in the plugin to hold the agent until then.
-- Any count of checks, passes or sign-offs, so we can't yet measure real use.
+- Any count of checks or passes, so we can't yet measure real use.
 - The closest line for text past the first 60 lines. Scoring still reads the whole plan.
 - Signing in from the tool, instead of pasting an API key.
 - Choosing the default check set.

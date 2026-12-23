@@ -24,12 +24,11 @@ import { STARTER_CHECK_NAME } from './starter';
 export type McpCaller = { workspaceId?: string; address: string };
 
 const INSTRUCTIONS = `Preflyte checks that a flyte plan (a ticket, prompt, task, bug, product ask or implementation plan) is well scoped, with a testable definition of done, before anyone starts it.
-Call check_plan before starting work of any size, or when the person asks for a pre-flyte check. A person signs off on every flyte plan before work starts. Passing the checks is not a sign-off, and a pass doesn't mean the facts are right: only the person knows that. Don't change the plan to get a pass without showing them what changed.`;
+Call check_plan before starting work of any size, or when the person asks for a pre-flyte check. If everything passed, say so and carry on. If something didn't, ask the person about it rather than guessing, and show them any change you make to the plan.`;
 
 /** Said with every result, because some tools show the agent only the structured part. */
 const NEXT_STEP = {
-	passed:
-		'Show the person the full plan and wait for their sign-off before starting. Point out anything you added that they did not say.',
+	passed: 'Everything passed. Tell the person and carry on.',
 	failed:
 		"Ask the person about each failing check. Don't guess the answers. Then check again, or carry on if they say so."
 };
