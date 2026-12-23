@@ -24,8 +24,10 @@ Then ask: "Check this plan with Preflyte."
 
 ## How it behaves
 
-- **It tells, it doesn't block.** The agent says what is missing; the person fixes it or carries on.
-- **The agent writes the fix.** It knows the project, so there is no tips tool and no Claude cost for us.
+- **It tells, it doesn't block.** The agent asks the person about what is missing; they answer or carry on.
+- **People step in when a check fails.** A pass just says everything passed. On a fail the agent is told to ask the
+  person, not guess, and to show them any change it makes. This is an instruction, not a lock.
+- **No tips tool.** The agent knows the project, so it can ask the right question, at no Claude cost for us.
 - **Nothing is stored.** `/api/score` is still the way to keep a result.
 - **Who is calling** is decided in `hooks.server.ts`, as for `/api/*`, except that cookies are ignored. A wrong
   key is a `401`, never a quiet switch to the starter checks.
@@ -34,6 +36,8 @@ Then ask: "Check this plan with Preflyte."
 
 ## Not here yet
 
+- Any count of checks or passes, so we can't yet measure real use.
+- The closest line for text past the first 60 lines. Scoring still reads the whole plan.
 - Signing in from the tool, instead of pasting an API key.
 - Choosing the default check set.
 - A shared daily limit for people without an account. Claude's web app sends everyone from the same few
