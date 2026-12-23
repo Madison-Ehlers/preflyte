@@ -563,7 +563,9 @@
 					{:else if result.state === 'empty'}
 						<p class="text-muted-foreground">Hover a check to see what Preflyte asks.</p>
 					{:else if nextFix}
-						<p class="text-xs tracking-wide text-muted-foreground uppercase">How to pass</p>
+						<p class="text-xs tracking-wide text-muted-foreground uppercase">
+							{result.state === 'done' ? 'Worth adding' : 'How to pass'}
+						</p>
 						<div class="mt-3 flex flex-col gap-4">
 							{#each [...result.checks]
 								.filter((c) => !c.passed)
@@ -661,7 +663,9 @@
 		{#each result.checks as c (c.def.id)}
 			<div
 				class="rounded-xl border bg-card {open === c.def.id && !c.passed && result.state !== 'empty'
-					? 'border-bad/60'
+					? c.def.required
+						? 'border-bad/60'
+						: 'border-amber/60'
 					: ''}"
 			>
 				<button
@@ -673,7 +677,13 @@
 						<span class="size-2.5 rounded-full {tone(c)}"></span>{c.def.label}
 					</span>
 					<span class="text-xs text-muted-foreground">
-						{result.state === 'empty' ? '' : c.passed ? 'Passes' : 'Not yet'}
+						{result.state === 'empty'
+							? ''
+							: c.passed
+								? 'Passes'
+								: c.def.required
+									? 'Not yet'
+									: 'Optional'}
 					</span>
 				</button>
 				{#if open === c.def.id}

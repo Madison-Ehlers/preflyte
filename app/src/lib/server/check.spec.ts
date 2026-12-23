@@ -45,8 +45,8 @@ describe('readCheckResponse', () => {
 			c2_where: { choice: 'l4' }
 		};
 		const r = readCheckResponse(text, STARTER, { model: 'm', answers }, 70);
-		expect(r.score).toBe(70);
-		expect(r.passed).toBe(false); // Verifiable is required and below 0.7
+		expect(r.score).toBe(83);
+		expect(r.passed).toBe(true); // Verifiable is a tip: failing it doesn't stop the plan
 		expect(r.checks.map((c) => c.passed)).toEqual([true, true, false]);
 		const ev = r.checks[0].evidence;
 		expect(text.slice(ev[0].start, ev[0].end)).toBe(lines[2].text);
