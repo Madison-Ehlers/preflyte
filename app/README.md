@@ -73,6 +73,7 @@ For deployed environments, set the same variables in the host's secret store, no
 | `src/routes/rubrics`                  | List and build your own check sets                                                        |
 | `src/routes/rubrics/[id]/v/[version]` | Edit a draft, publish it, view published versions                                         |
 | `src/routes/api`                      | JSON API (`/api/rubrics`, `/api/rubrics/:id/versions[/:version[/publish]]`, `/api/score`) |
+| `src/routes/mcp`                      | Server for coding agents (`src/lib/server/mcp.ts`)                                        |
 | `src/lib/library.ts`                  | Our library of well-worded "done" questions                                               |
 | `src/lib/jev-types.ts`                | Question shapes, validation, and the `questions` payload sent for scoring                 |
 | `src/lib/server/rubrics.ts`           | Versioning: drafts, publish, content hash                                                 |
@@ -103,6 +104,15 @@ and scores belong to a workspace. Details: [08-users-and-workspaces.md](../docs/
   `default` workspace (the one that holds checks made before sign-in). Remove it once everyone has a workspace
   key.
 - `GET /api/health` is open. `GET /api/me` tells you which key or person you are and which workspace you act on.
+
+## Use it from a coding agent
+
+```bash
+claude mcp add --transport http preflyte https://www.preflyte.app/mcp
+```
+
+No account needed. Add a workspace key to use your own checks:
+[10-mcp-server.md](../docs/architecture/10-mcp-server.md).
 
 ## Try it with curl
 

@@ -89,10 +89,12 @@ const authenticate: Handle = async ({ event, resolve }) => {
 
 	if (key) {
 		const problem = await fromApiKey(event.locals, key, event.request.headers);
-		// A wrong key never falls back to a cookie session.
-		if (!event.locals.via && accessFor(event.route.id) !== 'public')
+		// A wrong key never falls back to a cookie session. On /mcp it also never falls back to the starter
+		// checks: someone who set a key expects their team's checks.
+		if (!event.locals.via && (accessFor(event.route.id) !== 'public' || event.route.id === '/mcp'))
 			return unauthorized(problem ?? 'Invalid or revoked API key.');
-	} else if (authConfigured) {
+	} else if (authConfigured && event.route.id !== '/mcp') {
+		// Agents never send cookies, so /mcp ignores them.
 		await fromSession(event);
 	}
 

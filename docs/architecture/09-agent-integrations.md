@@ -1,7 +1,7 @@
 # Preflyte inside coding agents
 
 A report on how to put Preflyte where people already work: Claude Code, Codex, Cursor, Claude and ChatGPT.
-Nothing here is built yet. Researched 22 December 2026; these tools change monthly, so recheck the linked docs
+Only the first server is built so far ([10-mcp-server.md](10-mcp-server.md)). Researched 22 December 2026; these tools change monthly, so recheck the linked docs
 before starting each phase.
 
 ## The short version
@@ -218,6 +218,8 @@ Phase 1 is about four pull requests: server, sign-in, workspace defaults and lim
 answer in every tool.
 
 ## Decisions for Madison
+
+Madison approved all five recommendations on 22 December 2026.
 
 1. **What happens when a plan doesn't pass?** Recommended: tell the person and let them continue. Teams can turn on Stop.
 2. **Can people try it with no account?** Recommended: yes, with a daily limit. We pay for those checks.
