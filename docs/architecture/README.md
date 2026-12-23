@@ -17,6 +17,7 @@ AI agent or a person starts on it.
 | [08-users-and-workspaces.md](08-users-and-workspaces.md) | Google sign-in, workspaces, roles, invites and workspace API keys                                         |
 | [09-agent-integrations.md](09-agent-integrations.md)     | Report: hooks, widgets, plugins and agents for Claude Code, Codex, Cursor, Claude and ChatGPT (not built) |
 | [11-check-experiment.md](11-check-experiment.md)         | Report: which check questions lead to better builds (3 new checks tested, nothing changed)                |
+| [12-value-test.md](12-value-test.md)                     | Report: is Preflyte worth it, counting the person's effort and the cost of redoing builds                 |
 
 ## One-minute overview
 

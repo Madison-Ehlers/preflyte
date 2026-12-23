@@ -17,6 +17,9 @@ starter ones, and measured what coding agents built from the flyte plans each ch
 
 This is one build per version on three plans. Treat it as a direction, not proof.
 
+> **Correction, 2026-12-23:** "make this clearer" did well here because the agent rewriting the plan knew the full
+> spec. When an LLM has to guess, the rewrite doesn't help. See [the value test](12-value-test.md).
+
 ## What was checked
 
 Each set was sent word for word to `POST /api/check` on dev, with the default threshold (0.7).
