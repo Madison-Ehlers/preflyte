@@ -15,8 +15,8 @@ npm run dev                               # open http://localhost:5173
 ```
 
 Type what you want done (or click **vague** / **ready**). When you pause, the server scores it against your
-checks (three to start: a clear definition of done, bounded work with a clear end, changes that can be
-verified) and returns a yes probability per check plus the lines each answer rests on. Hover a check to see
+checks (three to start: specific rules or outcomes for the finished work, bounded work with a clear
+end, and, as a tip that never blocks, how to verify it) and returns a yes probability per check plus the lines each answer rests on. Hover a check to see
 its question, answer, weight and pass mark, with those lines highlighted. Click a red one to start a section
 for it. **Build your own checks** edits, adds and removes checks (up to 8) for this visit; a refresh brings back the
 starters.

@@ -8,7 +8,8 @@ describe('starter check', () => {
 		const qs = starterQuestions();
 		expect(qs.map((q) => q.key)).toEqual(['done', 'bounded', 'verify']);
 		expect(qs.map((q) => q.instructions)).toEqual(STARTER_CHECKS.map((c) => c.question));
-		expect(qs.every((q) => q.type === 'noul' && q.required)).toBe(true);
+		expect(qs.map((q) => q.required)).toEqual([true, true, false]);
+		expect(qs.every((q) => q.type === 'noul')).toBe(true);
 	});
 
 	it('is publishable as it stands', () => {

@@ -39,7 +39,7 @@ not found (`404`). Scored items are stored in the caller's workspace.
 ## First sign-in
 
 - Everyone gets a workspace of their own, as owner. It starts with one published check, "Starter check", holding
-  the front page's three starter questions (done, bounded, verifiable); see `app/src/lib/server/starter.ts`.
+  the front page's three starter questions (done, bounded, and verifiable as an optional tip); see `app/src/lib/server/starter.ts`.
   Workspaces a person joins later are not touched.
 - A session opens in the workspace the person joined first, which is their own unless they joined by invite
   before signing in. The workspace switcher in the header only shows for people in more than one workspace.

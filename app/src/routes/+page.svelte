@@ -76,8 +76,8 @@
 	<div class="hero-copy pt-10 pb-4 text-center">
 		<h1 class="text-4xl font-semibold tracking-tight sm:text-6xl">Cleared before takeoff.</h1>
 		<p class="mt-3 text-muted-foreground">
-			Paste a flyte plan: a ticket, prompt, task or bug. Every light is a check it has to pass
-			before an agent starts.
+			Paste a flyte plan: a ticket, prompt, task or bug. Every light is a check to run before an
+			agent starts.
 		</p>
 	</div>
 	<TryChecks {checks} {score} hideDetail={editing}>

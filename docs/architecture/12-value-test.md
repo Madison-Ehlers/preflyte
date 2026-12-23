@@ -11,9 +11,9 @@ counts the person's effort, the cost of checking, and the cost of redoing a bad 
    gave the person 30% less to read (496 words against 712) and used 6% fewer agent tokens in total.
 3. **Checking first avoids needless rewrites.** Two requests were already fine. Rewriting them changed nothing in
    the result and used about two thirds more tokens.
-4. **Today's checks interrupt people too often.** They stopped both fine requests. Across all 49 builds so far, they
-   passed only 6 of the 25 plans that built well.
-5. **Today's checks can't tell a guess from an answer.** All three unchecked LLM rewrites passed them, then built
+4. **The checks interrupted people too often.** They stopped both fine requests. Across all 49 builds so far, they
+   passed only 6 of the 25 plans that built well. [We have since changed them](#what-we-changed).
+5. **The checks can't tell a guess from an answer.** All three unchecked LLM rewrites passed them, then built
    at 22 to 26%. So check what the person wrote, before an LLM rewrites it. A pass on a rewritten plan means little.
 
 This is one build per version, on three rough requests and two fine ones. A program played the person.
@@ -89,13 +89,38 @@ All 49 builds from the three rounds. "Good" means at least 90% right on the firs
 
 | Rule for passing                               | Good plans passed | Bad plans stopped |
 | ---------------------------------------------- | ----------------- | ----------------- |
-| Today: Done, Bounded and Verifiable, each 0.7  | 6 of 25           | 15 of 24          |
+| Then: Done, Bounded and Verifiable, each 0.7   | 6 of 25           | 15 of 24          |
 | Done, Rules and Walkthrough, each 0.7          | 0 of 25           | 24 of 24          |
 | Average of Rules and Walkthrough at least 0.45 | 18 of 25          | 13 of 24          |
 
 The third rule was chosen from the first 33 builds. On the 16 new ones it passed 4 of 6 good plans but stopped only
 3 of 10 bad ones, because it also believes confident guesses. On the three rough requests, as the person wrote
 them, every rule stopped all three.
+
+### What we changed
+
+Added later on 2026-12-23, with no new builds. We changed two of the starter checks:
+
+- **Verifiable is now a tip.** It still shows, but it can't stop a plan, and it barely moves the score.
+- **Done now accepts clear rules.** It asks: "Does the item state specific rules or outcomes the finished work must
+  meet, so someone could tell done from not done?"
+
+|                                  | Good plans stopped | Bad plans passed |
+| -------------------------------- | ------------------ | ---------------- |
+| Before                           | 19 of 25           | 9 of 24          |
+| After                            | 1 of 25            | 13 of 24         |
+| After, on the 21 plans held back | 1 of 10            | 6 of 11          |
+| Before, on the same 21           | 8 of 10            | 5 of 11          |
+
+- **How the wording was chosen.** We tried ten on 28 of the plans and picked one, then scored the other 21 with it
+  once. We already knew how all 49 had built and scored under the old checks, so this isn't a fully fresh test.
+- **All nine rough requests, as first written, are still stopped.** Two only just: they scored 0.63 and 0.66 on
+  Done, where 0.7 passes.
+- **All 13 bad plans that pass had already been rewritten or added to.** Six were filled in by an LLM or by our tips
+  with nobody checking. Seven had a person's input but still left things out. The check sees whether a plan is
+  specific, not whether it is right or complete.
+- **Sanity check.** All 20 "ready" samples on the home page still pass, and all 20 "vague" ones are still stopped.
+- **Existing workspaces keep the old wording.** Their starter check is their own saved copy.
 
 ## How to measure value from here
 
@@ -113,8 +138,7 @@ Preflyte is worth it when 1 goes up while 2 and 3 go down. Numbers 4 and 5 show 
 
 1. Run the check on the person's own words, before an LLM rewrites them.
 2. If an LLM fills a gap, show the person the guess, even when the new plan passes.
-3. Fix needless stops before anything else. Verifiable is the first check to change: it scored 0.06 on both fine
-   requests.
+3. Find a way to catch plans that are specific but wrong. [Needless stops are mostly fixed](#what-we-changed).
 4. Try it with a real person on real Preflyte work, counting the five numbers above.
 
 ## Limits

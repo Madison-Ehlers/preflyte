@@ -59,10 +59,10 @@ beforeEach(() => {
 	vi.resetAllMocks();
 	jev.mockResolvedValue({
 		answers: {
-			c0: { noul: 0.9 },
+			c0: { noul: 0.1 },
 			c1: { noul: 0.9 },
-			c2: { noul: 0.1 },
-			c2_where: { choice: 'l1', probabilities: { l1: 0.8 } }
+			c2: { noul: 0.9 },
+			c0_where: { choice: 'l1', probabilities: { l1: 0.8 } }
 		}
 	});
 	versionForScoring.mockResolvedValue({
@@ -82,16 +82,17 @@ describe('the server for coding agents', () => {
 		const r = await call(anyone(), 'check_plan', { plan });
 		expect(r.structuredContent).toMatchObject({ passed: false, check_set: 'Starter check' });
 		expect(r.content[0].text).toContain('Not cleared for takeoff yet.');
-		expect(r.content[0].text).toContain('✗ Verifiable');
+		expect(r.content[0].text).toContain('✗ Done');
 		expect(r.content[0].text).toContain('Closest line: "Done when invoices.csv downloads"');
 		expect(listRubrics).not.toHaveBeenCalled();
 	});
 
-	it('clears a plan that passes', async () => {
-		jev.mockResolvedValue({ answers: { c0: { noul: 1 }, c1: { noul: 1 }, c2: { noul: 1 } } });
+	it('clears a plan that passes, and still gives the tip', async () => {
+		jev.mockResolvedValue({ answers: { c0: { noul: 1 }, c1: { noul: 1 }, c2: { noul: 0 } } });
 		const r = await call(anyone(), 'check_plan', { plan });
-		expect(r.structuredContent).toMatchObject({ passed: true, score: 100 });
+		expect(r.structuredContent).toMatchObject({ passed: true, score: 95 });
 		expect(r.content[0].text).toContain('Cleared for takeoff ✈️');
+		expect(r.content[0].text).toContain('✗ Verifiable (optional)');
 	});
 
 	it("uses the workspace's oldest published check set, or the one asked for", async () => {

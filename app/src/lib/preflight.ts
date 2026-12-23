@@ -87,12 +87,16 @@ function answerText(def: CheckDef, value: number | null) {
 
 export type Span = { start: number; end: number; tone: 'good' | 'bad' };
 
+/**
+ * Verifiable is a tip: many plans that build well never say how to test them. It is optional, and its small
+ * weight keeps it from sinking the score of a plan that passes the rest. See docs/architecture/12-value-test.md.
+ */
 export const STARTER_CHECKS: CheckDef[] = [
 	{
 		id: 'done',
 		label: 'Done',
 		question:
-			'Does the item give a clear definition of done: specific outcomes that someone could check off without asking a follow-up question?',
+			'Does the item state specific rules or outcomes the finished work must meet, so someone could tell done from not done?',
 		weight: 1,
 		threshold: 0.7,
 		required: true
@@ -111,9 +115,9 @@ export const STARTER_CHECKS: CheckDef[] = [
 		label: 'Verifiable',
 		question:
 			'Can the changes be verified: does it say how completion will be checked (tests, commands, or a manual check with its expected result)?',
-		weight: 1,
+		weight: 0.1,
 		threshold: 0.7,
-		required: true
+		required: false
 	}
 ];
 

@@ -12,7 +12,8 @@ import { starterQuestions } from './server/starter';
 describe('starter checks', () => {
 	it('are the three Preflyte asks by default', () => {
 		expect(STARTER_CHECKS.map((c) => c.label)).toEqual(['Done', 'Bounded', 'Verifiable']);
-		expect(STARTER_CHECKS.every((c) => c.required && c.question.endsWith('?'))).toBe(true);
+		expect(STARTER_CHECKS.every((c) => c.question.endsWith('?'))).toBe(true);
+		expect(STARTER_CHECKS.filter((c) => c.required).map((c) => c.id)).toEqual(['done', 'bounded']);
 	});
 });
 
