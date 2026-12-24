@@ -19,7 +19,7 @@ AI agent or a person starts on it.
 | [10-mcp-server.md](10-mcp-server.md)                     | Checking a flyte plan from Claude Code, Codex, Cursor and other agents                                           |
 | [11-check-experiment.md](11-check-experiment.md)         | Report: which check questions lead to better builds (3 new checks tested, nothing changed)                       |
 | [12-value-test.md](12-value-test.md)                     | Report: is Preflyte worth it, counting the person's effort and the cost of redoing builds                        |
-| [13-ask-first-test.md](13-ask-first-test.md)             | Report: does Preflyte beat telling an agent "ask me what's unclear before you build"                             |
+| [13-ask-first-test.md](13-ask-first-test.md)             | Report: does Preflyte beat telling a coding agent to ask first                                                   |
 
 ## One-minute overview
 
