@@ -146,7 +146,8 @@ Preflyte is worth it when 1 goes up while 2 and 3 go down. Numbers 4 and 5 show 
 - One build per version, so gaps under about 10 points could be chance. Preflyte won one request and lost another.
 - The stand-in person knew every answer and read carefully. Real people know less, skim, and take breaks. This
   can't show how long sign-off takes or whether people would do it.
-- We didn't test an LLM that asks questions without Preflyte. That might do as well.
+- We didn't test an LLM that asks questions without Preflyte here. We have since: see
+  [the ask-first test](13-ask-first-test.md).
 - Some grading calls could go either way. One more lenient call would lift Preflyte's result after a redo from 88%
   to 91%.
 - We clarified three grading points after the first 5 of 16 grades. A machine restart and a usage limit interrupted
