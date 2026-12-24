@@ -16,7 +16,8 @@ build. But anyone can tell a coding agent to ask first, for free. This compares 
    scope prompt.
 4. **Preflyte knew when not to ask.** On the request that was already complete, it asked nothing. The free prompts
    asked two and three questions.
-5. **Single builds are too noisy to separate these.** Details nobody asked about moved results by up to 20 points.
+5. **Single builds are too noisy to separate these.** One detail nobody asked about moved a result by 10 percentage
+   points.
 
 So Preflyte's likely value is deciding when to ask and keeping it short, not better builds. The evidence for "when not
 to ask" is one request here, plus the 24 of 25 good plans that the new checks pass.
@@ -48,10 +49,11 @@ Rough figures are averages over the three requests.
 
 ### Why the results swing
 
-- **Venue admin.** The scope prompt and Preflyte both led the person to mention hashtags in reviews. The scope build
-  also happened to open the edit page after adding a place, which was worth 20 of 194 points. Nobody asked about that.
+- **Venue admin.** The scope prompt and Preflyte both led the person to mention hashtags in reviews. The scope prompt
+  also drew out how photos and empty ratings should work. And its build happened to open the edit page after adding a
+  place, which nobody had asked about: that alone was worth 20 of 194 test points.
 - **Aircraft maintenance.** With Preflyte, "Where does this version stop?" made the person mention an extra time field on
-  flights, worth 23 of 125 points. With the scope prompt, the person got nine questions, used up their word limit and never
+  flights, worth 23 of 125 test points. With the scope prompt, the person got nine questions, used up their word limit and never
   mentioned it.
 
 ## How it was tested
